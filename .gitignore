@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+.vs/
+.env
+.env.*
+*.user
+*.vrm
+*.vrma
+assets/*
+!assets/milo.vrm
+!assets/wave.vrma
+!assets/README.md

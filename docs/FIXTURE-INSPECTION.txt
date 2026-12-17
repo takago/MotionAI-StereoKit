@@ -1,0 +1,4 @@
+test-wave.vrma: VRMC_vrm_animation, 20 mapped bones, unique mapped names, 0 skins, 21 channels, 2.000s
+milo.vrm: VRMC_vrm, 21 mapped bones, unique mapped names, 0 skins
+wave.vrma: VRMC_vrm_animation, 22 mapped bones, unique mapped names, 0 skins, 3 channels, 4.000s
+Python inspection of supplied GLB headers/accessor bounds/key times; not a C# test run.
