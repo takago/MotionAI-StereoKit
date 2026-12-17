@@ -1,30 +1,40 @@
 # MotionAI-StereoKit
 
-Experimental open-source C# SDK by **TAKAGO LAB** for VRM motion playback in StereoKit. Intended as a client for [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). This first development version focuses on local motion playback; no server connection yet.
+Open-source experimental C# SDK by **TAKAGO LAB** for AI-driven VRM characters in StereoKit, using [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine).
 
 ## Features
 
-- VRM humanoid loading using StereoKit (VRM 1.0; experimental 0.x mapping).
-- VRMA body rotation and hips translation playback, normalized retargeting, crossfade, loop, pause, seek and optional root motion.
-- Pose capture and application in a common right-handed coordinate system.
-- Separate SDK and sample, .NET CLI, Linux-first, simulator or OpenXR.
+- VRM humanoid loading (VRM 1.0; experimental 0.x) and VRMA retargeting, playback, crossfade and optional root motion.
+- Text-to-motion generation through Engine REST/SSE, automatic playback, and file-based motion recognition.
+- Asynchronous requests with progress and cancellation; generated VRMA can be saved locally.
+- Separate SDK and Motion Studio demo; Linux-first .NET CLI, StereoKit simulator and OpenXR.
 
 ## Quick Start
 
-Requires .NET 10 SDK and a working StereoKit 0.3.11 environment. The Milo demo avatar and a sample wave animation are included, so you can start immediately.
+Requires .NET 10 SDK and StereoKit 0.3.11-compatible runtime environment. Milo and a sample wave motion are included.
 
 ```bash
-dotnet build MotionAI-StereoKit.slnx
-dotnet run --project tests/MotionAI.Core.Smoke -- assets/milo.vrm assets/wave.vrma
-dotnet run --project samples/MotionStudio -- assets/milo.vrm assets/wave.vrma --simulator
+dotnet build
+dotnet run --project samples/MotionStudio -- --simulator
 ```
 
-Use `--xr` for OpenXR (StereoKit may fall back to the simulator). Use `--yaw 180` if a model faces away. The panel provides playback and positioning controls. For a real skinned avatar test, use a VRM that you are permitted to use.
+To connect to a running Engine, copy the example configuration and edit its URL and API key:
 
-See [architecture and limitations](docs/ARCHITECTURE.md) and [test checklist](docs/TESTING.md).
+```bash
+cp engine.example.json engine.json
+chmod 600 engine.json
+# Edit engine.json with your Engine URL and key.
+dotnet run --project samples/MotionStudio -- --simulator
+```
+
+For development servers with a certificate problem, see the explicit TLS verification opt-out in [Engine configuration](docs/ENGINE.md). Normal certificate verification is enabled by default.
+
+In the Engine panel, select **Check connection**, enter a motion prompt, then **Generate & play**. Use **Recognize current VRMA** to describe the loaded/generated clip. The sample also works offline.
+
+Use `--xr` for OpenXR, or specify your own avatar and motion paths before the options. See [Engine configuration and API](docs/ENGINE.md), [architecture and limitations](docs/ARCHITECTURE.md), and [testing](docs/TESTING.md).
 
 ## Related projects
 
 [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine) · [MotionAI-Unity](https://github.com/takago/MotionAI-Unity) · [FusionVRM](https://github.com/takago/FusionVRM) · [StereoKit](https://github.com/StereoKit/StereoKit)
 
-MIT. Early development; APIs are not stable.
+MIT (SDK). Early development; APIs are not stable. Sample asset provenance is in [assets/README.md](assets/README.md).

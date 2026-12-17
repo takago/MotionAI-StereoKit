@@ -3,4 +3,5 @@
   <Project Path="src/MotionAI.StereoKit/MotionAI.StereoKit.csproj" />
   <Project Path="samples/MotionStudio/MotionStudio.csproj" />
   <Project Path="tests/MotionAI.Core.Smoke/MotionAI.Core.Smoke.csproj" />
+  <Project Path="tests/MotionAI.Core.ApiSmoke/MotionAI.Core.ApiSmoke.csproj" />
 </Solution>

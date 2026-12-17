@@ -46,10 +46,19 @@ public sealed class MotionClip
     public static MotionClip Read(string path)
     {
         using var glb=Glb.Read(path,32*1024*1024);
+        return ReadGlb(glb,Path.GetFileName(path));
+    }
+    public static MotionClip Read(byte[] bytes, string name="generated.vrma")
+    {
+        using var glb=Glb.Read(bytes,32*1024*1024);
+        return ReadGlb(glb,name);
+    }
+    static MotionClip ReadGlb(Glb glb,string nameOfClip)
+    {
         var rig=Skeleton.Read(glb.Json,true);
         var mapping=rig.Bones.ToDictionary(x=>x.Value,x=>x.Key);
         var animation=glb.Json.GetProperty("animations")[0];
-        var clip=new MotionClip { Name=Path.GetFileName(path) };
+        var clip=new MotionClip { Name=nameOfClip };
         foreach(var channel in animation.GetProperty("channels").EnumerateArray())
         {
             var target=channel.GetProperty("target");

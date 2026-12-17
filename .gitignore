@@ -4,6 +4,9 @@
 .env
 .env.*
 *.user
+engine.json
+engine.local.json
+/generated/
 *.vrm
 *.vrma
 assets/*

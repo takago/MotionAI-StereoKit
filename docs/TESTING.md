@@ -7,4 +7,25 @@
 
 ## Status
 
-Original archives were inspected; Engine supplies Milo and wave, Unity 0.4.6 supplies test-wave. C# compiler and StereoKit native runtime were not available in the authoring container. Target build and render not yet verified. Report console errors verbatim.
+Original archives were inspected; Engine supplies Milo and wave, Unity 0.4.6 supplies test-wave. C# compiler and StereoKit native runtime were not available in the authoring container. The maintainer confirmed the v0.1.0 Linux simulator build and playback. The v0.2.0 build, mock test execution, live Engine and rendering still require target-machine verification. Report console errors verbatim.
+
+## v0.2.0 Engine tests
+
+Run the deterministic mock HTTP checks without an Engine:
+
+```bash
+dotnet run --project tests/MotionAI.Core.ApiSmoke -- assets/wave.vrma
+```
+
+This covers URL normalization, Bearer authorization, binary generation, fragmented SSE (including UTF-8), missing final/DONE, duplicate final, HTTP errors, cancellation, multipart recognition, and in-memory decoding.
+
+An optional live test uses real inference (one generation and one recognition):
+
+```bash
+export MOTION_API_BASE_URL=https://your-engine.example
+read -rsp 'Engine key: ' MOTION_API_KEY; echo; export MOTION_API_KEY
+dotnet run --project tests/MotionAI.Core.ApiSmoke -- assets/wave.vrma --live
+unset MOTION_API_KEY
+```
+
+For GUI verification: run the bundled demo, verify local playback, Check connection, Generate & play with SSE on/off, cancel during generation (the previous clip must remain), Recognize current VRMA, Save current VRMA and inspect `generated/`. Verify the frame loop remains responsive. Test wrong credentials and an unreachable endpoint, then retry. The real XR device and Engine connection are not tested in the authoring environment.

@@ -14,6 +14,15 @@ public sealed class Glb : IDisposable
     public static Glb Read(string path, int limit = 256 * 1024 * 1024)
     {
         using var f = File.OpenRead(path);
+        return ReadStream(f, limit);
+    }
+    public static Glb Read(byte[] bytes, int limit = 256 * 1024 * 1024)
+    {
+        using var f = new MemoryStream(bytes, writable: false);
+        return ReadStream(f, limit);
+    }
+    static Glb ReadStream(Stream f, int limit)
+    {
         if (f.Length < 20 || f.Length > limit) throw new FormatException("GLB size outside limit");
         using var r = new BinaryReader(f);
         if (r.ReadUInt32() != 0x46546c67 || r.ReadUInt32() != 2 || r.ReadUInt32() != f.Length)

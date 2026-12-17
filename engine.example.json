@@ -1,0 +1,11 @@
+{
+  "baseUrl": "http://127.0.0.1:28003",
+  "apiKey": "",
+  "allowInsecureRemoteHttp": false,
+  "skipTlsVerification": false,
+  "generationModel": "ardy",
+  "recognitionModel": "mg-motionllm-m2t",
+  "language": "auto",
+  "outputLanguage": "en",
+  "stream": true
+}
