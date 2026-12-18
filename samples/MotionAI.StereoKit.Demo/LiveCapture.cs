@@ -2,6 +2,8 @@ using MotionAI.DotNet;
 using System.Text.Json;
 using System.Numerics;
 
+namespace MotionAI.StereoKit.Demo;
+
 internal sealed class LiveCapture : IDisposable
 {
     readonly CancellationTokenSource life=new();

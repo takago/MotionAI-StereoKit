@@ -11,7 +11,7 @@ Open-source experimental C# SDK by **TAKAGO LAB** for AI-driven VRM characters i
 - Asynchronous requests with progress and cancellation; generated VRMA can be saved locally.
 - Experimental shared pose streaming, pose-conditioned generation, continuous playback and autonomous behavior with Engine prefetch.
 - StereoKit-native microphone (RMS VAD), Linux local camera/Engine registered-source capture and XR avatar grab handle. Experimental Android APK target.
-- Separate SDK and Motion Studio demo; Linux-first .NET CLI, StereoKit simulator and OpenXR.
+- Separate SDK and MotionAI StereoKit Demo demo; Linux-first .NET CLI, StereoKit simulator and OpenXR.
 
 ## Quick Start
 
@@ -28,7 +28,7 @@ Requires .NET 10 SDK and StereoKit 0.3.11-compatible runtime environment. Milo a
 
 ```bash
 dotnet build
-dotnet run --project samples/MotionStudio -- --simulator
+dotnet run --project samples/MotionAI.StereoKit.Demo -- --simulator
 ```
 
 To connect to a running Engine, copy the example configuration and edit its URL and API key:
@@ -37,7 +37,7 @@ To connect to a running Engine, copy the example configuration and edit its URL 
 cp engine.example.json engine.json
 chmod 600 engine.json
 # Edit engine.json with your Engine URL and key.
-dotnet run --project samples/MotionStudio -- --simulator
+dotnet run --project samples/MotionAI.StereoKit.Demo -- --simulator
 ```
 
 For development servers with a certificate problem, see the explicit TLS verification opt-out in [Engine configuration](docs/ENGINE.md). Normal certificate verification is enabled by default.

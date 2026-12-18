@@ -3,6 +3,8 @@ using System.Net.WebSockets;
 using MotionAI.DotNet;
 using System.Text.Json;
 
+namespace MotionAI.StereoKit.Demo;
+
 internal static class LinuxMedia
 {
     static Process Start(params string[] args)

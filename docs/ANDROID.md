@@ -1,6 +1,6 @@
 # Experimental Android / Quest target
 
-The desktop sample and Android ARM64 app share `samples/MotionStudio/StudioApp.cs`; the desktop solution deliberately excludes the Android project so that ordinary `dotnet build` needs no mobile workload. The APK bundles Milo and wave. Android extracts them into app-private storage; there is no desktop CLI on Android. Engine settings can be edited and saved in the XR Engine panel. Use a reachable HTTPS Engine URL (127.0.0.1 is the headset itself). The API key input uses password mode; the app encrypts the entire settings object with an Android Keystore AES-GCM key and stores it in private app storage, not in the APK. TLS verification defaults to enabled. Do not commit a private config. Android cleartext HTTP is disabled in the manifest.
+The desktop sample and Android ARM64 app share `samples/MotionAI.StereoKit.Demo/DemoApp.cs`; the desktop solution deliberately excludes the Android project so that ordinary `dotnet build` needs no mobile workload. The APK bundles Milo and wave. Android extracts them into app-private storage; there is no desktop CLI on Android. Engine settings can be edited and saved in the XR Engine panel. Use a reachable HTTPS Engine URL (127.0.0.1 is the headset itself). The API key input uses password mode; the app encrypts the entire settings object with an Android Keystore AES-GCM key and stores it in private app storage, not in the APK. TLS verification defaults to enabled. Do not commit a private config. Android cleartext HTTP is disabled in the manifest.
 
 ## Import connection settings (no browser)
 
@@ -10,7 +10,7 @@ On the PC, create `engine.json` using `engine.example.json`. Use the actual reac
 adb push engine.json /sdcard/Download/engine.json
 ```
 
-In Motion Studio, disconnect any pose session and finish/cancel active requests or capture. Open **MotionAI Engine**, select **Import settings**, pick the JSON file in the Android system file picker, review the URL and TLS warning, then select **Apply imported settings**. Cancel/discard/invalid input leaves the existing saved settings unchanged. The import does not contact the server; use **Check connection** afterwards. The API key is never displayed in the import preview.
+In MotionAI StereoKit Demo, disconnect any pose session and finish/cancel active requests or capture. Open **MotionAI Engine**, select **Import settings**, pick the JSON file in the Android system file picker, review the URL and TLS warning, then select **Apply imported settings**. Cancel/discard/invalid input leaves the existing saved settings unchanged. The import does not contact the server; use **Check connection** afterwards. The API key is never displayed in the import preview.
 
 Some XR runtimes may not provide a working system picker or may stop the XR session when another activity is opened. In that case use the app-specific external directory (launch the app once first):
 
@@ -42,11 +42,11 @@ export DOTNET_ROOT="$HOME/.dotnet"
 dotnet workload install android
 ```
 
-Install JDK 21 and Android SDK command-line tools (or Android Studio), then set `JAVA_HOME` and `ANDROID_HOME` to their actual directories. `dotnet build samples/MotionStudio.Android/MotionStudio.Android.csproj -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" -p:AcceptAndroidSDKLicenses=True` installs required components; use only after reviewing SDK licenses. Then:
+Install JDK 21 and Android SDK command-line tools (or Android Studio), then set `JAVA_HOME` and `ANDROID_HOME` to their actual directories. `dotnet build samples/MotionAI.StereoKit.Demo.Android/MotionAI.StereoKit.Demo.Android.csproj -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" -p:AcceptAndroidSDKLicenses=True` installs required components; use only after reviewing SDK licenses. Then:
 
 ```sh
-dotnet publish samples/MotionStudio.Android/MotionStudio.Android.csproj -c Release -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
-find samples/MotionStudio.Android/bin/Release -name '*Signed.apk'
+dotnet publish samples/MotionAI.StereoKit.Demo.Android/MotionAI.StereoKit.Demo.Android.csproj -c Release -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
+find samples/MotionAI.StereoKit.Demo.Android/bin/Release -name '*Signed.apk'
 adb devices
 # adb install -r /actual/path/to/the-signed.apk
 ```

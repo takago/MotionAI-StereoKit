@@ -3,7 +3,7 @@
 - `MotionAI-DotNet` (namespace `MotionAI.DotNet`, submodule `external/MotionAI-DotNet`): GLB parsing, humanoid metadata, normalized pose, VRMA tracks and player. No XR dependency.
 - `MotionAI.StereoKit`: load VRM via standard StereoKit and bind humanoid nodes by unique name (glTF index is used to resolve metadata). Apply/capture on the application thread.
 - `MotionAI.DotNet.MotionApiClient`: bounded REST and SSE transport, Bearer authentication, cancellation and full VRMA delivery. No StereoKit dependency.
-- `samples/MotionStudio`: CLI paths, floating playback and Engine panels. Background jobs perform HTTP and VRMA decoding; completed results are consumed by the frame thread.
+- `samples/MotionAI.StereoKit.Demo`: CLI paths, floating playback and Engine panels. Background jobs perform HTTP and VRMA decoding; completed results are consumed by the frame thread.
 
 The normalized pose uses right-handed VRM 1.0 coordinates, with hips translation relative to rest scaled to a 0.9 m hip height. Rest rotations are conjugated into the canonical basis (the equivalent of the Unity v0.4.6 normalization without its handedness mirror). Destination local rotations use `restLocal * inverse(canonicalRestWorld) * delta * canonicalRestWorld`. Missing optional humanoid parents are folded into the nearest bound descendant. This is a rotation-based retarget, not IK. A captured folded pose cannot reconstruct absent individual joints. Hip vertical displacement is applied locally; horizontal displacement is accumulated separately when root motion is enabled. Seek changes the pose, not accumulated travel. No collision or foot locking. StereoKit 0.3.11 applies a Y-180 correction to GLTF root nodes; visual yaw is separate and adjustable.
 

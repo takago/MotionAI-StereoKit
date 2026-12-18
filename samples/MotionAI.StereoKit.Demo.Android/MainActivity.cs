@@ -3,10 +3,12 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
-using StereoKit;
+using global::StereoKit;
 using MotionAI.DotNet;
 
-[Activity(Name="jp.takagolab.motionstudio.MainActivity", Label="MotionAI Studio", MainLauncher=true,
+namespace MotionAI.StereoKit.Demo;
+
+[Activity(Name="jp.takagolab.motionstudio.MainActivity", Label="MotionAI StereoKit Demo", MainLauncher=true,
     Exported=true, LaunchMode=LaunchMode.SingleTask, ConfigurationChanges=ConfigChanges.Orientation|ConfigChanges.ScreenSize|ConfigChanges.KeyboardHidden,
     Theme="@android:style/Theme.Material.NoActionBar.Fullscreen")]
 [IntentFilter(new[]{Intent.ActionMain}, Categories=new[]{Intent.CategoryLauncher,"com.oculus.intent.category.VR"})]
@@ -62,7 +64,7 @@ public sealed class MainActivity : Activity
     protected override void OnCreate(Bundle? state)
     {
         base.OnCreate(state);
-        if(CheckSelfPermission(Android.Manifest.Permission.RecordAudio)!=Permission.Granted)RequestPermissions(new[]{Android.Manifest.Permission.RecordAudio},1);
+        if(CheckSelfPermission(global::Android.Manifest.Permission.RecordAudio)!=Permission.Granted)RequestPermissions(new[]{global::Android.Manifest.Permission.RecordAudio},1);
         else LaunchStudio();
     }
     public override void OnRequestPermissionsResult(int requestCode,string[] permissions,Permission[] grantResults)
@@ -84,8 +86,8 @@ public sealed class MainActivity : Activity
         SK.AndroidActivity=this;
         renderThread=new Thread(()=>
         {
-            try{StudioApp.Run(new[]{Path.Combine(dir,"milo.vrm"),Path.Combine(dir,"wave.vrma"),"--xr","--config",Path.Combine(dir,"engine.json")},()=>CheckSelfPermission(Android.Manifest.Permission.RecordAudio)==Permission.Granted,()=>Volatile.Read(ref stopping)!=0,store.Load,store.Save,PickSettings,ReadStagedSettings);}
-            catch(Exception e){Android.Util.Log.Error("MotionAI",e.ToString());}
+            try{DemoApp.Run(new[]{Path.Combine(dir,"milo.vrm"),Path.Combine(dir,"wave.vrma"),"--xr","--config",Path.Combine(dir,"engine.json")},()=>CheckSelfPermission(global::Android.Manifest.Permission.RecordAudio)==Permission.Granted,()=>Volatile.Read(ref stopping)!=0,store.Load,store.Save,PickSettings,ReadStagedSettings);}
+            catch(Exception e){global::Android.Util.Log.Error("MotionAI",e.ToString());}
             finally{RunOnUiThread(()=>Finish());}
         });renderThread.Start();
     }

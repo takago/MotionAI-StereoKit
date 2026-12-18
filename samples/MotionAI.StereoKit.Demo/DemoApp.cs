@@ -2,9 +2,11 @@ using System.Diagnostics;
 using System.Text.Json;
 using MotionAI.DotNet;
 using MotionAI.StereoKit;
-using StereoKit;
+using global::StereoKit;
 
-internal static class StudioApp
+namespace MotionAI.StereoKit.Demo;
+
+internal static class DemoApp
 {
 public static void Run(string[] args, Func<bool>? micAllowed=null, Func<bool>? exitRequested=null,
     Func<EngineConnectionSettings>? loadSettings=null, Action<EngineConnectionSettings>? saveSettings=null,
@@ -12,7 +14,7 @@ public static void Run(string[] args, Func<bool>? micAllowed=null, Func<bool>? e
 {
 if(args.Contains("--help"))
 {
-    Console.WriteLine("Usage: MotionStudio [avatar.vrm motion.vrma] [--simulator|--xr] [--yaw DEGREES] [--config FILE] [--prompt TEXT]");
+    Console.WriteLine("Usage: MotionAI.StereoKit.Demo [avatar.vrm motion.vrma] [--simulator|--xr] [--yaw DEGREES] [--config FILE] [--prompt TEXT]");
     return;
 }
 string? Option(string key){int i=Array.IndexOf(args,key);return i<0?null:i+1<args.Length?args[i+1]:throw new ArgumentException("Missing value for "+key);}
@@ -39,11 +41,11 @@ void SaveSettings(EngineConnectionSettings value)
 }
 if(engine.SkipTlsVerification)
     Console.Error.WriteLine("WARNING: Engine TLS certificate verification disabled. Development use only.");
-var settings=new SKSettings { appName="MotionAI Motion Studio",mode=args.Contains("--xr")?AppMode.XR:AppMode.Simulator };
+var settings=new SKSettings { appName="MotionAI StereoKit Demo",mode=args.Contains("--xr")?AppMode.XR:AppMode.Simulator };
 if(!SK.Initialize(settings)){Console.Error.WriteLine("StereoKit initialization failed");Environment.ExitCode=1;return;}
 CancellationTokenSource? cancellation=null;
 Task<JobResult>? job=null;
-StudioMicrophone? microphone=null;
+DemoMicrophone? microphone=null;
 RecoveringSession? session=null; LiveCapture? capture=null;
 try
 {
@@ -53,8 +55,8 @@ try
     Console.WriteLine($"VRM {(avatar.Rig.IsVrm0?"0.x":"1.0")} | {avatar.BoneCount} bones | hip height {avatar.Rig.HipHeight:F3}m");
     Console.WriteLine($"VRM extensions (detected only): {avatar.Features}");
     Console.WriteLine($"VRMA {clip.Name} | {clip.Rotations.Count} rotation tracks | {clip.Duration:F3}s");
-    var panel=new StereoKit.Pose(new Vec3(.45f,-.15f,-.85f),Quat.Identity);
-    var enginePanel=new StereoKit.Pose(new Vec3(-.05f,.28f,-.85f),Quat.Identity);
+    var panel=new global::StereoKit.Pose(new Vec3(.45f,-.15f,-.85f),Quat.Identity);
+    var enginePanel=new global::StereoKit.Pose(new Vec3(-.05f,.28f,-.85f),Quat.Identity);
     bool loop=true, root=false; float speed=1,scale=1, distance=2.5f, height=-1.4f, yaw=avatar.YawDegrees;
     bool showEngine=true, stream=engine.Stream, lowLatency=false, detailed=engine.RecognitionModel=="mg-motionllm-m2dt";
     float duration=4,steps=4;
@@ -62,9 +64,9 @@ try
     string url=engine.BaseUrl, model=engine.GenerationModel, language=engine.Language, outputLanguage=engine.OutputLanguage;
     string status="Ready",engineStatus=loadStatus,progress="",description="";
     var clock=Stopwatch.StartNew(); double last=clock.Elapsed.TotalSeconds;
-    var sessionPanel=new StereoKit.Pose(new Vec3(.65f,.35f,-1.2f),Quat.Identity);
-    var mediaPanel=new StereoKit.Pose(new Vec3(-.65f,.35f,-1.2f),Quat.Identity);
-    var handle=new StereoKit.Pose(new Vec3(-.35f,height,-distance),Quat.Identity);
+    var sessionPanel=new global::StereoKit.Pose(new Vec3(.65f,.35f,-1.2f),Quat.Identity);
+    var mediaPanel=new global::StereoKit.Pose(new Vec3(-.65f,.35f,-1.2f),Quat.Identity);
+    var handle=new global::StereoKit.Pose(new Vec3(-.35f,height,-distance),Quat.Identity);
     bool showSession=false,showMedia=false,condition=false,recognize=true,continuous=false,grab=false,voiceVad=true;
     float prefetchSeconds=2,voiceSeconds=5,captureFps=15;
     string policy="Walk around naturally",micDevice="default",cameraDevice="/dev/video0",captureSource=OperatingSystem.IsLinux()&&!OperatingSystem.IsAndroid()?"browser-camera":"camera";
@@ -182,7 +184,7 @@ try
         if(operation=="Voice")
         {
             try { if(micAllowed?.Invoke()==false) throw new IOException("Microphone permission denied; enable it in Android settings");
-                microphone=new StudioMicrophone(micDevice,(int)voiceSeconds,voiceVad); recorded=microphone.Completion; }
+                microphone=new DemoMicrophone(micDevice,(int)voiceSeconds,voiceVad); recorded=microphone.Completion; }
             catch(Exception e){engineStatus=e.Message;return;}
         }
         byte[] input=motionBytes;
@@ -236,7 +238,7 @@ try
             if(queued!=null&&!player.Playing){clip=queued.Clip!;motionBytes=queued.Bytes!;queued=null;player.Play(clip);}
             if(job==null&&queued==null&&(!player.Playing||clip.Duration-player.Time<=prefetchSeconds*Math.Max(.1f,speed)))StartJob("Generate",true);
         }
-        UI.WindowBegin("MotionAI Studio",ref panel,new Vec2(.35f,0));
+        UI.WindowBegin("MotionAI StereoKit Demo",ref panel,new Vec2(.35f,0));
         UI.Label(clip.Name); UI.Label($"{player.Time:F2} / {clip.Duration:F2} s");
         if(UI.Button("Play / restart")&&capture==null){Interrupt();player.Play(clip);}
         if(UI.Button(player.Playing?"Pause":"Resume")&&capture==null){bool wasPlaying=player.Playing;Interrupt();if(wasPlaying)player.Pause();else player.Resume();}

@@ -4,6 +4,8 @@ using Javax.Crypto;
 using Javax.Crypto.Spec;
 using MotionAI.DotNet;
 
+namespace MotionAI.StereoKit.Demo;
+
 internal sealed class AndroidSettingsStore(string directory)
 {
     const string Alias = "motionai.engine.settings.v1";
@@ -71,7 +73,7 @@ internal sealed class AndroidSettingsStore(string directory)
                 { output.WriteByte(1); output.Write(iv); output.Write(encrypted); output.Flush(true); }
                 File.Move(tmp, FilePath, true);
                 try { if (File.Exists(LegacyPath)) File.Delete(LegacyPath); }
-                catch (Exception) { Android.Util.Log.Warn("MotionAI", "Encrypted settings saved; legacy private plaintext cleanup failed."); }
+                catch (Exception) { global::Android.Util.Log.Warn("MotionAI", "Encrypted settings saved; legacy private plaintext cleanup failed."); }
             }
             finally { Array.Clear(plain); if (File.Exists(tmp)) File.Delete(tmp); }
         }

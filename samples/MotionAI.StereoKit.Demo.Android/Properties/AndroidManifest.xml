@@ -5,5 +5,5 @@
   <uses-feature android:name="android.hardware.vr.headtracking" android:required="true" android:version="1" />
   <uses-feature android:name="android.hardware.microphone" android:required="false" />
   <queries><intent><action android:name="org.khronos.openxr.OpenXRRuntimeService" /></intent><provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker" /></queries>
-  <application android:allowBackup="false" android:usesCleartextTraffic="false" android:label="MotionAI Studio" />
+  <application android:allowBackup="false" android:usesCleartextTraffic="false" android:label="MotionAI StereoKit Demo" />
 </manifest>

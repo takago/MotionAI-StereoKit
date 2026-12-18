@@ -2,8 +2,8 @@ include mk/dotnet.mk
 CORE := external/MotionAI-DotNet
 ANDROID_HOME ?= $(HOME)/Android/Sdk
 JAVA_HOME ?= $(HOME)/Android/jdk
-APK_PROJECT := samples/MotionStudio.Android/MotionStudio.Android.csproj
-APK := samples/MotionStudio.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk
+APK_PROJECT := samples/MotionAI.StereoKit.Demo.Android/MotionAI.StereoKit.Demo.Android.csproj
+APK := samples/MotionAI.StereoKit.Demo.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk
 VRM ?=
 VRMA ?=
 export ANDROID_HOME JAVA_HOME VRM VRMA
@@ -14,7 +14,7 @@ deps-check:
 	@test -f "$(CORE)/src/MotionAI.DotNet/MotionAI.DotNet.csproj" || { echo 'Run git submodule update --init --recursive' >&2; exit 1; }
 run xr: sdk-check deps-check
 	args=(); if [[ -n "$$VRM" || -n "$$VRMA" ]]; then args+=("$${VRM:-assets/milo.vrm}" "$${VRMA:-assets/wave.vrma}"); fi; \
-	"$(DOTNET)" run -c "$(CONFIGURATION)" --project samples/MotionStudio -- "$${args[@]}" --$(if $(filter xr,$@),xr,simulator)
+	"$(DOTNET)" run -c "$(CONFIGURATION)" --project samples/MotionAI.StereoKit.Demo -- "$${args[@]}" --$(if $(filter xr,$@),xr,simulator)
 test: build
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.Smoke -- assets/milo.vrm assets/wave.vrma
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.ApiSmoke -- assets/wave.vrma

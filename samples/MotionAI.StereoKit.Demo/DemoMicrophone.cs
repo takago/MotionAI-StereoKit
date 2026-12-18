@@ -1,15 +1,17 @@
-using StereoKit;
+using global::StereoKit;
 using MotionAI.DotNet;
 using System.Diagnostics;
 
+namespace MotionAI.StereoKit.Demo;
+
 // Only called on the frame thread. No StereoKit calls on the transport worker.
-internal sealed class StudioMicrophone
+internal sealed class DemoMicrophone
 {
     readonly VoicePcm pcm; readonly Stopwatch clock=Stopwatch.StartNew(); readonly int seconds;
     readonly TaskCompletionSource<byte[]> done=new(TaskCreationOptions.RunContinuationsAsynchronously);
     float[] samples=new float[4096];
     public Task<byte[]> Completion=>done.Task;
-    public StudioMicrophone(string device,int seconds,bool vad)
+    public DemoMicrophone(string device,int seconds,bool vad)
     {
         this.seconds=seconds;pcm=new VoicePcm(seconds,vad);
         if(!Microphone.Start(string.IsNullOrWhiteSpace(device)||device=="default"?null:device))throw new IOException("Microphone failed to start");

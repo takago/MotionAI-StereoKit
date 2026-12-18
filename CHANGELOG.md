@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.3
+
+- Rename the sample to MotionAI StereoKit Demo, including project paths and sample namespace. Preserve Android package and Engine settings.
+
 ## v0.8.2
 
 - Standard .NET SDK setup and Makefile commands for desktop, smoke tests and Android APKs.

@@ -1,5 +1,7 @@
 using MotionAI.DotNet;
 
+namespace MotionAI.StereoKit.Demo;
+
 internal static class EngineSettings
 {
     public static void Save(EngineConnectionSettings settings, string? path)

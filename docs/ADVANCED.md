@@ -5,7 +5,7 @@ Experimental, opt-in features. This is a development snapshot, not the completed
 ## Shared pose / behavior
 
 1. Start the simulator normally and confirm Check connection and Generate & play still work.
-2. In MotionAI Studio enable **Pose / behavior panel**. Keep **Realtime recognition** enabled for captions/behavior, or disable before connecting for pose-only streaming.
+2. In MotionAI StereoKit Demo enable **Pose / behavior panel**. Keep **Realtime recognition** enabled for captions/behavior, or disable before connecting for pose-only streaming.
 3. **Connect pose session** opens `/v1/motions/poses/realtime` with Bearer authentication. Wait for a fresh Pose ACK. The SDK sends named 22 body joints at a target 20 Hz, synthesizing optional torso/toe joints if absent. Coordinates are in canonical VRM 1.0 space; accumulated playback travel is included, cosmetic yaw/scale/handle placement are not. Missing toe positions use an approximate rest offset. Recognition accuracy must be checked with multiple avatars.
 4. In the Engine panel **Pose conditioned** includes either a fresh session ID for an idle avatar, or an explicit locally captured pose. Manual generation pauses playback when conditioning is selected. Voice captures explicit pose because recording can take seconds. No silent neutral fallback after an HTTP 409; retry after reconnect.
 5. **Autonomous / apply policy** enables autonomous mode, stops looping and pauses manual playback. Try `Wave your right hand, then wait`. The Engine needs Motion LLM and recognition services enabled. **Standing recovery** uses the Engine's recovery mode. A fresh ACK and matching revision are required before accepting a motion. Old results are rejected; completed clips are acknowledged. Manual playback, generation or capture interrupts behavior. Prefetch is enabled if advertised by the Engine. **Behavior off** interrupts, **Disconnect pose session** closes the socket.
@@ -37,7 +37,7 @@ dotnet build
 dotnet run --project tests/MotionAI.DotNet.Smoke -- assets/milo.vrm assets/wave.vrma
 dotnet run --project tests/MotionAI.DotNet.ApiSmoke -- assets/wave.vrma
 dotnet run --project tests/MotionAI.DotNet.PoseSmoke -- assets/wave.vrma
-dotnet run --project samples/MotionStudio -- --simulator
+dotnet run --project samples/MotionAI.StereoKit.Demo -- --simulator
 ```
 
 The added smoke checks cover payload shape, optional body joints, unit quaternions, HTTPS/WSS URL conversion, explicit generation and voice pose payloads. They do not test live WebSocket scheduling or actual motion quality. In the packaging environment only static source/fixture/archive inspection is possible; compile, run, Engine integration and hardware tests must be done on the target. Test with both Milo and a skinned avatar. Verify errors and cancellation, pause after motion, no stale motion after mode changes, ACK freshness and socket loss, mic silence, camera interruption and server cleanup. Do not release as stable until verified.
