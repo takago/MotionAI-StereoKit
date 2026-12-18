@@ -30,12 +30,14 @@ var settings=new SKSettings { appName="MotionAI Motion Studio",mode=args.Contain
 if(!SK.Initialize(settings)){Console.Error.WriteLine("StereoKit initialization failed");Environment.ExitCode=1;return;}
 CancellationTokenSource? cancellation=null;
 Task<JobResult>? job=null;
+BehaviorSession? session=null; LiveCapture? capture=null;
 try
 {
     var avatar=new VrmAvatar(avatarPath);
     if(Option("--yaw") is string yawArg)avatar.YawDegrees=float.Parse(yawArg,System.Globalization.CultureInfo.InvariantCulture);
     var player=new MotionPlayer(); player.Play(clip,0);
     Console.WriteLine($"VRM {(avatar.Rig.IsVrm0?"0.x":"1.0")} | {avatar.BoneCount} bones | hip height {avatar.Rig.HipHeight:F3}m");
+    Console.WriteLine($"VRM extensions (detected only): {avatar.Features}");
     Console.WriteLine($"VRMA {clip.Name} | {clip.Rotations.Count} rotation tracks | {clip.Duration:F3}s");
     var panel=new StereoKit.Pose(new Vec3(.45f,-.15f,-.85f),Quat.Identity);
     var enginePanel=new StereoKit.Pose(new Vec3(-.05f,.28f,-.85f),Quat.Identity);
@@ -46,13 +48,87 @@ try
     string url=engine.BaseUrl, model=engine.GenerationModel, language=engine.Language, outputLanguage=engine.OutputLanguage;
     string status="Ready",engineStatus="Not checked",progress="",description="";
     var clock=Stopwatch.StartNew(); double last=clock.Elapsed.TotalSeconds;
-    void StartJob(string operation)
+    var sessionPanel=new StereoKit.Pose(new Vec3(.65f,.35f,-1.2f),Quat.Identity);
+    var mediaPanel=new StereoKit.Pose(new Vec3(-.65f,.35f,-1.2f),Quat.Identity);
+    var handle=new StereoKit.Pose(new Vec3(-.35f,height,-distance),Quat.Identity);
+    bool showSession=false,showMedia=false,condition=false,recognize=true,continuous=false,grab=false,voiceVad=true;
+    float prefetchSeconds=2,voiceSeconds=5,captureFps=15;
+    string policy="Walk around naturally",micDevice="default",cameraDevice="/dev/video0",captureSource="browser-camera";
+    string sessionStatus="Disconnected",mediaStatus="Idle";
+    long poseSeq=0; double nextPose=0;
+    JobResult? queued=null; bool prefetchJob=false,discardCapture=false;
+    HumanoidPose? livePose=null;
+    void Interrupt()
     {
-        if(job!=null)return;
+        continuous=false;queued=null;if(prefetchJob)cancellation?.Cancel();
+        if(session?.Active!=null)player.Pause();session?.Interrupt();
+    }
+    void Disconnect()
+    {
+        if(session?.Active!=null)player.Pause();session?.Dispose();session=null;sessionStatus="Disconnected";
+    }
+    void Connect()
+    {
+        try{Disconnect();session=new BehaviorSession(new EngineSocket(url,engine.ApiKey,engine.AllowInsecureRemoteHttp,engine.SkipTlsVerification,recognize,detailed?"mg-motionllm-m2dt":"mg-motionllm-m2t",outputLanguage));poseSeq=0;nextPose=0;sessionStatus="Connecting";}
+        catch(Exception e){sessionStatus=e.Message;Console.Error.WriteLine(e);}
+    }
+    void Mode(string mode)
+    {
+        if(session==null||!session.Socket.Ready||!recognize){sessionStatus="Connect with recognition enabled first";return;}
+        if(job!=null||capture!=null)return;
+        try{Interrupt();player.Pause();loop=false;session.SetMode(mode,policy);}
+        catch(Exception e){sessionStatus=e.Message;}
+    }
+    void StartCapture()
+    {
+        if(job!=null||capture!=null)return;Interrupt();player.Pause();livePose=null;discardCapture=false;
+        try{capture=new LiveCapture(url,engine.ApiKey,engine.AllowInsecureRemoteHttp,engine.SkipTlsVerification,captureSource,cameraDevice,(int)captureFps,condition?PoseWire.Initial(avatar.CapturePose()):null);mediaStatus="Starting capture";}
+        catch(Exception e){mediaStatus=e.Message;}
+    }
+    void PollCapture(float dt)
+    {
+        if(capture==null)return;
+        mediaStatus=capture.Status;var target=capture.Latest;
+        if(target!=null){livePose=livePose==null?target:HumanoidPose.Mix(livePose,target,1-MathF.Exp(-20*dt));}
+        if(!capture.Completion.IsCompleted)return;
+        try{var bytes=capture.Completion.GetAwaiter().GetResult();if(bytes!=null&&!discardCapture){clip=MotionClip.Read(bytes,"capture.vrma");motionBytes=bytes;player.Play(clip);loop=false;mediaStatus="Capture recording loaded";}else mediaStatus="Capture ended";}
+        catch(Exception e){mediaStatus=e.Message;Console.Error.WriteLine(e);}
+        finally{capture.Dispose();capture=null;livePose=null;}
+    }
+    void PollSession()
+    {
+        if(session==null)return;
+        try
+        {
+            var socket=session.Socket;
+            if(socket.Completion.IsCompleted){string error=socket.Completion.Exception?.GetBaseException().Message??"Disconnected";Disconnect();sessionStatus=error;return;}
+            var result=session.Poll(job!=null||capture!=null||player.Playing,session.Active!=null&&!player.Playing);
+            if(result!=null){clip=result.Clip;motionBytes=result.Bytes;loop=false;player.Loop=false;player.Play(clip);status=result.Prompt;}
+            sessionStatus=socket.Status;
+        }
+        catch(Exception e){Disconnect();sessionStatus=e.Message;Console.Error.WriteLine(e);}
+    }
+    void PublishSession()
+    {
+        if(session==null||!session.Socket.Ready)return;var socket=session.Socket;double t=socket.Now;if(t<nextPose)return;nextPose=t+.05;
+        try{long seq=++poseSeq;socket.Publish(avatar.CaptureFrame(seq,t,player.Travel),seq,session.State(job!=null||capture!=null||player.Playing));}
+        catch(Exception e){Disconnect();sessionStatus=e.Message;Console.Error.WriteLine(e);}
+    }
+    void StartJob(string operation,bool prefetch=false)
+    {
+        if(job!=null||capture!=null)return;
+        bool wasMoving=player.Playing;
+        if(!prefetch){Interrupt();if(condition&&(operation is "Generate" or "Voice"))player.Pause();}
+        prefetchJob=prefetch;
         // Snapshot inputs and original file bytes on frame thread. Workers never touch StereoKit objects.
         string endpoint=url, key=engine.ApiKey, recModel=detailed?"mg-motionllm-m2dt":"mg-motionllm-m2t",output=outputLanguage;
         bool useStream=stream, allowHttp=engine.AllowInsecureRemoteHttp, skipTls=engine.SkipTlsVerification;
-        var request=new GenerationRequest(prompt,model,duration,(int)MathF.Round(steps),Language:language,LowLatency:lowLatency);
+        object? initial=prefetch?PoseWire.Initial(player.Playing?clip.Sample(clip.Duration):avatar.CapturePose()):condition?PoseWire.Initial(avatar.CapturePose()):null;
+        // Prefer a fresh shared session only for a paused/static pose; explicit pose avoids session races.
+        string? sessionId=operation=="Generate"&&!prefetch&&condition&&!wasMoving&&!player.Playing&&session?.Socket.Fresh==true?session.Socket.SessionId:null;
+        if(sessionId!=null)initial=null;
+        var request=new GenerationRequest(prompt,model,duration,(int)MathF.Round(steps),Language:language,LowLatency:lowLatency,InitialPose:initial,SessionId:sessionId);
+        string mic=micDevice;int seconds=(int)voiceSeconds;bool vad=voiceVad;
         byte[] input=motionBytes;
         cancellation=new CancellationTokenSource();var ct=cancellation.Token;
         Interlocked.Exchange(ref progress,"");engineStatus=operation+"...";description="";
@@ -71,7 +147,7 @@ try
                 var result=await client.DescribeAsync(input,recModel,output,ct);
                 return new JobResult("Recognition complete",result.Text);
             }
-            byte[] bytes=useStream?await client.GenerateStreamAsync(request,e=>Interlocked.Exchange(ref progress,$"{e.Type}: {e.Chunks} chunks"),ct):await client.GenerateAsync(request,ct);
+            byte[] bytes=operation=="Voice"?await client.VoiceAsync(await LinuxMedia.RecordAsync(mic,seconds,vad,ct),request,ct):useStream?await client.GenerateStreamAsync(request,e=>Interlocked.Exchange(ref progress,$"{e.Type}: {e.Chunks} chunks"),ct):await client.GenerateAsync(request,ct);
             ct.ThrowIfCancellationRequested();var generated=MotionClip.Read(bytes,"generated.vrma");ct.ThrowIfCancellationRequested();
             return new JobResult("Generation complete",Clip:generated,Bytes:bytes);
         },ct);
@@ -82,29 +158,35 @@ try
         try
         {
             var result=job.GetAwaiter().GetResult();
-            if(cancellation!.IsCancellationRequested){engineStatus="Canceled";return;}
+            if(cancellation!.IsCancellationRequested){continuous=false;engineStatus="Canceled";return;}
             engineStatus=result.Status;description=result.Text??"";
             if(result.Clip!=null&&result.Bytes!=null)
-            {clip=result.Clip;motionBytes=result.Bytes;player.Play(clip);status="Generated motion loaded";}
+            {if(prefetchJob&&player.Playing){queued=result;status="Next motion ready";}else{clip=result.Clip;motionBytes=result.Bytes;player.Play(clip);status="Generated motion loaded";}}
             Console.WriteLine(engineStatus);if(description.Length>0)Console.WriteLine(description);
         }
-        catch(OperationCanceledException){engineStatus=cancellation!.IsCancellationRequested?"Canceled":"Engine request timed out";Console.WriteLine(engineStatus);}
-        catch(Exception e){engineStatus=$"{e.GetType().Name}: {e.Message}";Console.Error.WriteLine(e.ToString());}
-        finally{job=null;cancellation?.Dispose();cancellation=null;Interlocked.Exchange(ref progress,"");}
+        catch(OperationCanceledException){continuous=false;engineStatus=cancellation!.IsCancellationRequested?"Canceled":"Engine request timed out";Console.WriteLine(engineStatus);}
+        catch(Exception e){continuous=false;engineStatus=$"{e.GetType().Name}: {e.Message}";Console.Error.WriteLine(e.ToString());}
+        finally{job=null;prefetchJob=false;cancellation?.Dispose();cancellation=null;Interlocked.Exchange(ref progress,"");}
     }
     SK.Run(()=>
     {
         double now=clock.Elapsed.TotalSeconds; float dt=(float)Math.Clamp(now-last,0,.1);last=now;
-        PollJob();
+        PollJob();PollCapture(dt);PollSession();
+        if(continuous&&capture==null&&(session?.Mode is not ("autonomous" or "recovery")))
+        {
+            loop=false;
+            if(queued!=null&&!player.Playing){clip=queued.Clip!;motionBytes=queued.Bytes!;queued=null;player.Play(clip);}
+            if(job==null&&queued==null&&(!player.Playing||clip.Duration-player.Time<=prefetchSeconds*Math.Max(.1f,speed)))StartJob("Generate",true);
+        }
         UI.WindowBegin("MotionAI Studio",ref panel,new Vec2(.35f,0));
         UI.Label(clip.Name); UI.Label($"{player.Time:F2} / {clip.Duration:F2} s");
-        if(UI.Button("Play / restart"))player.Play(clip);
-        if(UI.Button(player.Playing?"Pause":"Resume")){if(player.Playing)player.Pause();else player.Resume();}
-        if(UI.Button("Stop / reset")){player.Stop();avatar.Reset();}
-        UI.Toggle("Loop",ref loop);player.Loop=loop;
+        if(UI.Button("Play / restart")&&capture==null){Interrupt();player.Play(clip);}
+        if(UI.Button(player.Playing?"Pause":"Resume")&&capture==null){bool wasPlaying=player.Playing;Interrupt();if(wasPlaying)player.Pause();else player.Resume();}
+        if(UI.Button("Stop / reset")){Interrupt();cancellation?.Cancel();discardCapture=true;capture?.Stop();player.Stop();avatar.Reset();}
+        UI.Toggle("Loop",ref loop);if(continuous||(session?.Mode is "autonomous" or "recovery"))loop=false;player.Loop=loop;
         UI.Toggle("Root motion",ref root);player.RootMotion=root;
         UI.Label("Speed");UI.HSlider("speed",ref speed,.1f,2f,.1f);player.Speed=speed;
-        float position=player.Time; UI.Label("Seek");if(UI.HSlider("seek",ref position,0,Math.Max(.01f,clip.Duration)))player.Seek(position);
+        float position=player.Time; UI.Label("Seek");if(UI.HSlider("seek",ref position,0,Math.Max(.01f,clip.Duration))&&capture==null){Interrupt();player.Seek(position);}
         UI.Label("Scale");UI.HSlider("scale",ref scale,.4f,1.5f,.05f);
         UI.Label("Distance");UI.HSlider("distance",ref distance,.8f,4f,.1f);
         UI.Label("Vertical position");UI.HSlider("height",ref height,-2f,.2f,.05f);
@@ -119,7 +201,7 @@ try
             try{Directory.CreateDirectory("generated");string p=Path.Combine("generated",$"motion-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.vrma");File.WriteAllBytes(p,motionBytes);status="VRMA saved";Console.WriteLine(Path.GetFullPath(p));}
             catch(Exception e){status="Save failed";Console.Error.WriteLine(e.Message);}
         }
-        UI.Toggle("Engine panel",ref showEngine);
+        UI.Toggle("Engine panel",ref showEngine);UI.Toggle("Pose / behavior panel",ref showSession);UI.Toggle("Voice / capture panel",ref showMedia);UI.Toggle("Grab avatar",ref grab);
         if(UI.Button("Quit"))SK.Quit();
         UI.Label(status); UI.WindowEnd();
         if(showEngine)
@@ -134,7 +216,7 @@ try
             UI.Label("Model / input language");UI.Input("model",ref model);UI.Input("language",ref language);
             UI.Label($"Duration: {duration:F1}s");UI.HSlider("duration",ref duration,.5f,20f,.5f);
             UI.Label($"Steps: {steps:F0}");UI.HSlider("steps",ref steps,1,10,1);
-            UI.Toggle("SSE progress",ref stream);UI.Toggle("Low latency",ref lowLatency);
+            UI.Toggle("SSE progress",ref stream);UI.Toggle("Low latency",ref lowLatency);UI.Toggle("Pose conditioned",ref condition);
             if(UI.Button("Generate & play"))StartJob("Generate");
             UI.Label("Recognition output language");UI.Input("output-language",ref outputLanguage);
             UI.Toggle("Detailed recognition",ref detailed);
@@ -146,14 +228,38 @@ try
             if(description.Length>0)UI.Text(description.Length>600?description[..600]+" ... (see console)":description,TextAlign.TopLeft);
             UI.WindowEnd();
         }
-        player.Update(dt);avatar.Apply(player.Current);
-        avatar.Draw(new Vec3(-.35f,height,-distance),player.Travel,scale);
+        if(showSession)
+        {
+            UI.WindowBegin("Pose and behavior",ref sessionPanel,new Vec2(.38f,0));
+            UI.PushEnabled(session==null);UI.Toggle("Realtime recognition",ref recognize);if(UI.Button("Connect pose session"))Connect();UI.PopEnabled();
+            if(session!=null&&UI.Button("Disconnect pose session"))Disconnect();
+            UI.Label(sessionStatus);if(session!=null){UI.Label(session.Socket.Fresh?$"Pose ACK {session.Socket.AckAge:F2}s":"Waiting for fresh pose ACK");UI.Text(session.Caption.Length>300?session.Caption[..300]:session.Caption,TextAlign.TopLeft);UI.Label("Behavior: "+session.Mode);UI.Text(session.Status,TextAlign.TopLeft);UI.Text(session.NextPrompt,TextAlign.TopLeft);}
+            UI.Label("Behavior policy");UI.Input("policy",ref policy);
+            if(UI.Button("Autonomous / apply policy"))Mode("autonomous");if(UI.Button("Standing recovery"))Mode("recovery");if(UI.Button("Behavior off"))Interrupt();
+            if(UI.Button(continuous?"Stop continuous":"Start continuous"))
+            {if(continuous)Interrupt();else if(job==null&&capture==null){Interrupt();continuous=true;loop=false;player.Loop=false;}}
+            UI.Label($"Prefetch lead: {prefetchSeconds:F1}s");UI.HSlider("prefetch",ref prefetchSeconds,.5f,10f,.5f);
+            UI.WindowEnd();
+        }
+        if(showMedia)
+        {
+            UI.WindowBegin("Voice and capture",ref mediaPanel,new Vec2(.38f,0));
+            UI.Label("Linux PulseAudio / PipeWire input");UI.Input("mic",ref micDevice);
+            UI.Toggle("Voice activity detection",ref voiceVad);UI.Label($"Record up to {voiceSeconds:F0} seconds");UI.HSlider("voiceSeconds",ref voiceSeconds,1,15,1);
+            UI.PushEnabled(job==null&&capture==null);if(UI.Button("Record voice & generate"))StartJob("Voice");
+            UI.Label("Capture source (browser-camera or Engine source)");UI.Input("captureSource",ref captureSource);UI.Label("V4L2 camera device");UI.Input("cameraDevice",ref cameraDevice);
+            UI.Label($"Capture FPS {captureFps:F0}");UI.HSlider("captureFps",ref captureFps,5,30,1);if(UI.Button("Start video capture"))StartCapture();UI.PopEnabled();
+            if(capture!=null&&UI.Button("Stop capture / load VRMA"))capture.Stop();UI.Text(mediaStatus,TextAlign.TopLeft);UI.WindowEnd();
+        }
+        if(capture==null)player.Update(dt);avatar.Apply(livePose??player.Current);PublishSession();
+        if(grab){UI.HandleBegin("avatar-handle",ref handle,avatar.Model.Bounds*scale);avatar.Draw(Vec3.Zero,player.Travel,scale);UI.HandleEnd();}
+        else{handle.position=new Vec3(-.35f,height,-distance);avatar.Draw(handle.position,player.Travel,scale);}
     });
 }
 catch(Exception e){Console.Error.WriteLine(e);Environment.ExitCode=1;SK.Shutdown();}
 finally
 {
-    cancellation?.Cancel();
+    session?.Dispose();capture?.Dispose();cancellation?.Cancel();
     // Do not wait for transport or decoding during shutdown. Observe fault and release the token after worker exits.
     if(job!=null){var tokenSource=cancellation;_=job.ContinueWith(t=>{_=t.Exception;tokenSource?.Dispose();},TaskScheduler.Default);}
     else cancellation?.Dispose();

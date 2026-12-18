@@ -7,6 +7,8 @@ Open-source experimental C# SDK by **TAKAGO LAB** for AI-driven VRM characters i
 - VRM humanoid loading (VRM 1.0; experimental 0.x) and VRMA retargeting, playback, crossfade and optional root motion.
 - Text-to-motion generation through Engine REST/SSE, automatic playback, and file-based motion recognition.
 - Asynchronous requests with progress and cancellation; generated VRMA can be saved locally.
+- Experimental shared pose streaming, pose-conditioned generation, continuous playback and autonomous behavior with Engine prefetch.
+- Experimental Linux microphone (RMS VAD), camera/registered-source capture and XR avatar grab handle.
 - Separate SDK and Motion Studio demo; Linux-first .NET CLI, StereoKit simulator and OpenXR.
 
 ## Quick Start
@@ -32,6 +34,10 @@ For development servers with a certificate problem, see the explicit TLS verific
 In the Engine panel, select **Check connection**, enter a motion prompt, then **Generate & play**. Use **Recognize current VRMA** to describe the loaded/generated clip. The sample also works offline.
 
 Use `--xr` for OpenXR, or specify your own avatar and motion paths before the options. See [Engine configuration and API](docs/ENGINE.md), [architecture and limitations](docs/ARCHITECTURE.md), and [testing](docs/TESTING.md).
+
+Open **Pose / behavior panel** for shared poses, realtime recognition and autonomous behavior. Open **Voice / capture panel** for Linux audio/video (optional FFmpeg). See [advanced features and verification](docs/ADVANCED.md).
+
+Basic motion control and autonomous behavior have been tested in the Linux simulator. Audio, video and OpenXR hardware support remain experimental and unverified. MToon, Spring Bone, morph expressions and within-request SSE chunk playback are not implemented; extension detection is available.
 
 ## Related projects
 

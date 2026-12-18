@@ -29,3 +29,7 @@ unset MOTION_API_KEY
 ```
 
 For GUI verification: run the bundled demo, verify local playback, Check connection, Generate & play with SSE on/off, cancel during generation (the previous clip must remain), Recognize current VRMA, Save current VRMA and inspect `generated/`. Verify the frame loop remains responsive. Test wrong credentials and an unreachable endpoint, then retry. The real XR device and Engine connection are not tested in the authoring environment.
+
+## v0.6.0 checks
+
+Run `dotnet run --project tests/MotionAI.Core.PoseSmoke -- assets/wave.vrma` in addition to the existing two smoke projects. Follow [ADVANCED.md](ADVANCED.md) for live tests, including stale ACKs, behavior cancellation and capture cleanup. These new tests have not been run in the packaging environment.

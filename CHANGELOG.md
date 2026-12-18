@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.6.0 (integration preview)
+
+- Add shared pose-stream-v1 WebSocket, 22-body-bone canonical frames, ACK freshness and recognition captions.
+- Add explicit/session-conditioned generation, bounded manual continuous prefetch and Engine behavior/recovery/prefetch with revision and completion ACKs.
+- Add Linux FFmpeg microphone capture with optional RMS VAD and 1 s pre-roll; voice multipart API.
+- Add live capture API, optional local V4L2 JPEG upload, latest pose interpolation and VRMA retrieval.
+- Add optional XR avatar grab handle and VRM extension inventory.
+- Keep v0.2.1 TLS configuration, CLI avatar selection and bundled assets.
+- Add payload smoke checks and advanced verification guide. No .NET runtime build or XR hardware test was possible in the packaging environment.
+- Remaining: within-request SSE playback, full MToon, Spring Bone, expressions and physical XR collision/navigation.
+
 ## v0.2.1
 
 - Add explicit, opt-in `skipTlsVerification` for Engine HTTPS requests (disabled by default).

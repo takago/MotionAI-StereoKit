@@ -40,4 +40,4 @@ var description = await client.DescribeAsync(bytes, outputLanguage: "en", ct: ct
 | GenerateAsync / GenerateStreamAsync | POST /v1/motions/generations |
 | DescribeAsync | POST /v1/motions/descriptions (multipart) |
 
-Live pose sessions, partial chunk playback, voice/video, autonomous behavior and prefetch are future work.
+Shared pose sessions, voice/video and autonomous prefetch are experimental in v0.6.0. See [advanced features](ADVANCED.md). Within-request SSE chunk playback remains future work. TLS opt-out applies to Engine WebSockets as well as REST/SSE.

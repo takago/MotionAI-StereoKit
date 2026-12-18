@@ -13,13 +13,14 @@ public sealed class VrmAvatar
     readonly Matrix4x4 hipParentToCanonical;
     public Model Model { get; }
     public Skeleton Rig { get; }
+    public VrmFeatures Features {get;}
     public int BoneCount=>bindings.Count;
     public float YawDegrees { get; set; }
     public VrmAvatar(string path)
     {
         path=Path.GetFullPath(path);
         using var glb=Glb.Read(path);
-        Rig=Skeleton.Read(glb.Json);
+        Rig=Skeleton.Read(glb.Json);Features=VrmFeatures.Read(glb.Json);
         Model=Model.FromFile(path)??throw new InvalidOperationException("StereoKit could not load VRM");
         YawDegrees=Rig.IsVrm0?0:180;
         var byName=new Dictionary<string,List<ModelNode>>(StringComparer.Ordinal);
@@ -65,6 +66,16 @@ public sealed class VrmAvatar
             if(b.Name=="hips")pose.HipsOffset=Vector3.TransformNormal(pos-b.Position,hipParentToCanonical)*(.9f/Rig.HipHeight);
         }
         return pose;
+    }
+    public object CaptureFrame(long sequence,double time,Vector3 travel)
+    {
+        var pose=CapturePose();
+        var points=new Dictionary<string,Vector3>();
+        var loadedToCanonical=Rig.CanonicalBasis*Quaternion.CreateFromAxisAngle(Vector3.UnitY,-MathF.PI);
+        foreach(var b in bindings)
+            points[b.Name]=Vector3.Transform(b.Node.ModelTransform.m.Translation,loadedToCanonical)*(.9f/Rig.HipHeight)+travel;
+        PoseWire.CompletePoints(points);
+        return PoseWire.Frame(pose,points,sequence,time);
     }
     public void Draw(Vec3 origin,Vector3 travel,float scale=1)
     {

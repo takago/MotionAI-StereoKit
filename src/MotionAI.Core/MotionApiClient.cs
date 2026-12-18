@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace MotionAI.Core;
 
 public sealed record GenerationRequest(string Input, string Model="ardy", float Duration=4, int Steps=4,
-    long? Seed=null, string? Language=null, bool LowLatency=false);
+    long? Seed=null, string? Language=null, bool LowLatency=false, object? InitialPose=null, string? SessionId=null);
 public sealed record MotionStreamProgress(string Type, int Chunks);
 public sealed record MotionDescription(string Text, JsonElement Raw);
 public sealed class MotionHttpException(HttpStatusCode status) : IOException($"Engine HTTP {(int)status} ({status})")
@@ -17,7 +17,7 @@ public sealed class MotionHttpException(HttpStatusCode status) : IOException($"E
 }
 
 /// <summary>REST/SSE client for VRM-Motion-Engine. Owns its HTTP transport. Never call blocking waits on an XR frame thread.</summary>
-public sealed class MotionApiClient : IDisposable
+public sealed partial class MotionApiClient : IDisposable
 {
     public const int MaxVrmaBytes=32*1024*1024;
     public const int MaxRecognitionBytes=16*1024*1024;
@@ -98,6 +98,8 @@ public sealed class MotionApiClient : IDisposable
            request.Seed is <0 or >4294967295L)throw new ArgumentException("Invalid generation options.");
         var data=new Dictionary<string,object>{{"input",request.Input},{"model",request.Model},{"duration",request.Duration},
             {"steps",request.Steps},{"stream",stream},{"response_format","vrma"},{"low_latency",request.LowLatency}};
+        if(request.InitialPose!=null)data["initialPose"]=request.InitialPose;
+        else if(!string.IsNullOrEmpty(request.SessionId))data["session_id"]=request.SessionId;
         if(request.Seed.HasValue)data["seed"]=request.Seed.Value;
         if(!string.IsNullOrWhiteSpace(request.Language))data["language"]=request.Language;
         return data;
