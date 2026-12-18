@@ -10,7 +10,7 @@ Open-source experimental C# SDK by **TAKAGO LAB** for AI-driven VRM characters i
 - Text-to-motion generation through Engine REST/SSE, automatic playback, and file-based motion recognition.
 - Asynchronous requests with progress and cancellation; generated VRMA can be saved locally.
 - Experimental shared pose streaming, pose-conditioned generation, continuous playback and autonomous behavior with Engine prefetch.
-- Experimental Linux microphone (RMS VAD), camera/registered-source capture and XR avatar grab handle.
+- StereoKit-native microphone (RMS VAD), Linux local camera/Engine registered-source capture and XR avatar grab handle. Experimental Android APK target.
 - Separate SDK and Motion Studio demo; Linux-first .NET CLI, StereoKit simulator and OpenXR.
 
 ## Quick Start
@@ -44,11 +44,11 @@ In the Engine panel, select **Check connection**, enter a motion prompt, then **
 
 Use `--xr` for OpenXR, or specify your own avatar and motion paths before the options. See [Engine configuration and API](docs/ENGINE.md), [architecture and limitations](docs/ARCHITECTURE.md), and [testing](docs/TESTING.md).
 
-Open **Pose / behavior panel** for shared poses, realtime recognition and autonomous behavior. Open **Voice / capture panel** for Linux audio/video (optional FFmpeg). See [advanced features and verification](docs/ADVANCED.md).
+Open **Pose / behavior panel** for shared poses, realtime recognition and autonomous behavior. Open **Voice / capture panel** for native microphone and registered capture sources (FFmpeg only for Linux local camera). See [advanced features and verification](docs/ADVANCED.md).
 
 Basic motion control and autonomous behavior have been tested in the Linux simulator. Audio, video and OpenXR hardware support remain experimental and unverified. MToon, Spring Bone, morph expressions and within-request SSE chunk playback are not implemented; extension detection is available.
 
-See [shared library and recovery](docs/SHARED-CORE.md). Unity migration, Android APK builds, and device input portability are future work.
+See [shared library and recovery](docs/DOTNET.md). See [Android APK builds](docs/ANDROID.md). Unity migration and Android local camera input are future work.
 
 ## Related projects
 

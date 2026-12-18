@@ -1,7 +1,6 @@
 using System.Diagnostics;
-using System.Buffers.Binary;
 using System.Net.WebSockets;
-using MotionAI.Core;
+using MotionAI.DotNet;
 using System.Text.Json;
 
 internal static class LinuxMedia
@@ -13,32 +12,6 @@ internal static class LinuxMedia
         p.ErrorDataReceived+=(_,e)=>{if(e.Data!=null)Console.Error.WriteLine(e.Data);};p.BeginErrorReadLine();return p;
     }
     static void Kill(Process p){try{if(!p.HasExited)p.Kill(true);}catch{}}
-    // Explicit user-triggered recording. Simple RMS VAD, 1 s pre-roll, 600 ms trailing silence.
-    public static async Task<byte[]> RecordAsync(string device,int seconds,bool vad,CancellationToken ct)
-    {
-        if(seconds<1||seconds>30)throw new ArgumentOutOfRangeException(nameof(seconds));
-        using var p=Start("-nostdin","-hide_banner","-loglevel","error","-f","pulse","-i",device,"-t",seconds.ToString(),"-ac","1","-ar","16000","-f","s16le","pipe:1");
-        using var deadline=CancellationTokenSource.CreateLinkedTokenSource(ct);deadline.CancelAfter(TimeSpan.FromSeconds(seconds+8));
-        using var cancel=deadline.Token.Register(()=>Kill(p));
-        using var pcm=new MemoryStream();var history=new Queue<byte[]>();bool speech=!vad;int silence=0;var stream=p.StandardOutput.BaseStream;
-        try
-        {
-            for(int i=0;i<seconds*50;i++)
-            {
-                byte[] frame=new byte[640];int count=0;
-                while(count<frame.Length){int n=await stream.ReadAsync(frame.AsMemory(count),deadline.Token);if(n==0)break;count+=n;}
-                if(count==0)break;
-                if(count!=frame.Length)Array.Resize(ref frame,count&~1);
-                double energy=0;for(int j=0;j<frame.Length;j+=2){double v=BinaryPrimitives.ReadInt16LittleEndian(frame.AsSpan(j,2))/32768.0;energy+=v*v;}
-                bool active=frame.Length>0&&Math.Sqrt(energy/Math.Max(1,frame.Length/2))>=.012;
-                if(!speech){history.Enqueue(frame);while(history.Count>50)history.Dequeue();if(active){speech=true;foreach(var f in history)pcm.Write(f);history.Clear();}}
-                else{pcm.Write(frame);if(vad){silence=active?0:silence+1;if(silence>=30)break;}}
-            }
-            ct.ThrowIfCancellationRequested();if(!speech||pcm.Length<3200)throw new IOException("No speech detected or microphone unavailable");
-            using var wav=new MemoryStream();using var w=new BinaryWriter(wav);w.Write("RIFF"u8);w.Write((int)pcm.Length+36);w.Write("WAVEfmt "u8);w.Write(16);w.Write((short)1);w.Write((short)1);w.Write(16000);w.Write(32000);w.Write((short)2);w.Write((short)16);w.Write("data"u8);w.Write((int)pcm.Length);w.Write(pcm.ToArray());w.Flush();return wav.ToArray();
-        }
-        finally{Kill(p);}
-    }
     static async Task Expect(ClientWebSocket ws,string kind,CancellationToken ct)
     {
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(8));

@@ -14,7 +14,7 @@ Original archives were inspected; Engine supplies Milo and wave, Unity 0.4.6 sup
 Run the deterministic mock HTTP checks without an Engine:
 
 ```bash
-dotnet run --project tests/MotionAI.Core.ApiSmoke -- assets/wave.vrma
+dotnet run --project tests/MotionAI.DotNet.ApiSmoke -- assets/wave.vrma
 ```
 
 This covers URL normalization, Bearer authorization, binary generation, fragmented SSE (including UTF-8), missing final/DONE, duplicate final, HTTP errors, cancellation, multipart recognition, and in-memory decoding.
@@ -24,7 +24,7 @@ An optional live test uses real inference (one generation and one recognition):
 ```bash
 export MOTION_API_BASE_URL=https://your-engine.example
 read -rsp 'Engine key: ' MOTION_API_KEY; echo; export MOTION_API_KEY
-dotnet run --project tests/MotionAI.Core.ApiSmoke -- assets/wave.vrma --live
+dotnet run --project tests/MotionAI.DotNet.ApiSmoke -- assets/wave.vrma --live
 unset MOTION_API_KEY
 ```
 
@@ -32,4 +32,4 @@ For GUI verification: run the bundled demo, verify local playback, Check connect
 
 ## v0.6.0 checks
 
-Run `dotnet run --project tests/MotionAI.Core.PoseSmoke -- assets/wave.vrma` in addition to the existing two smoke projects. Follow [ADVANCED.md](ADVANCED.md) for live tests, including stale ACKs, behavior cancellation and capture cleanup. These new tests have not been run in the packaging environment.
+Run `dotnet run --project tests/MotionAI.DotNet.PoseSmoke -- assets/wave.vrma` in addition to the existing two smoke projects. Follow [ADVANCED.md](ADVANCED.md) for live tests, including stale ACKs, behavior cancellation and capture cleanup. These new tests have not been run in the packaging environment.

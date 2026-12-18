@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Net;
 using System.Text.Json;
-using MotionAI.Core;
+using MotionAI.DotNet;
 
 void Assert(bool ok,string name){if(!ok)throw new Exception("FAIL: "+name);Console.WriteLine("OK: "+name);}
 var fixture=File.ReadAllBytes(args.FirstOrDefault()??"assets/wave.vrma");

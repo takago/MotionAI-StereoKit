@@ -2,7 +2,7 @@
   <Project Path="external/MotionAI-DotNet/src/MotionAI.DotNet/MotionAI.DotNet.csproj" />
   <Project Path="src/MotionAI.StereoKit/MotionAI.StereoKit.csproj" />
   <Project Path="samples/MotionStudio/MotionStudio.csproj" />
-  <Project Path="tests/MotionAI.Core.Smoke/MotionAI.Core.Smoke.csproj" />
-  <Project Path="tests/MotionAI.Core.ApiSmoke/MotionAI.Core.ApiSmoke.csproj" />
-  <Project Path="tests/MotionAI.Core.PoseSmoke/MotionAI.Core.PoseSmoke.csproj" />
+  <Project Path="tests/MotionAI.DotNet.Smoke/MotionAI.DotNet.Smoke.csproj" />
+  <Project Path="tests/MotionAI.DotNet.ApiSmoke/MotionAI.DotNet.ApiSmoke.csproj" />
+  <Project Path="tests/MotionAI.DotNet.PoseSmoke/MotionAI.DotNet.PoseSmoke.csproj" />
 </Solution>

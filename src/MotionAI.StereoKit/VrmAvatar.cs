@@ -1,5 +1,5 @@
 using System.Numerics;
-using MotionAI.Core;
+using MotionAI.DotNet;
 using StereoKit;
 
 namespace MotionAI.StereoKit;

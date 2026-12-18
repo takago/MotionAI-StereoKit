@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion><RuntimeIdentifier>android-arm64</RuntimeIdentifier>
+    <ApplicationId>jp.takagolab.motionstudio</ApplicationId><ApplicationTitle>MotionAI Studio</ApplicationTitle>
+    <ApplicationVersion>8</ApplicationVersion><ApplicationDisplayVersion>0.8.0</ApplicationDisplayVersion>
+    <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
+    <AndroidPackageFormats>apk</AndroidPackageFormats><PublishTrimmed>false</PublishTrimmed><RunAOTCompilation>false</RunAOTCompilation>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/MotionAI.StereoKit/MotionAI.StereoKit.csproj" />
+    <Compile Include="../MotionStudio/*.cs" Exclude="../MotionStudio/Program.cs" Link="Studio/%(Filename)%(Extension)" />
+    <AndroidAsset Include="../../assets/milo.vrm" Link="milo.vrm" LogicalName="milo.vrm" />
+    <AndroidAsset Include="../../assets/wave.vrma" Link="wave.vrma" LogicalName="wave.vrma" />
+  </ItemGroup>
+</Project>

@@ -13,3 +13,8 @@ assets/*
 !assets/milo.vrm
 !assets/wave.vrma
 !assets/README.md
+
+engine.json.*.tmp
+engine.local.json.*.tmp
+*.keystore
+*.jks

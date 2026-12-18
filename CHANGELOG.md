@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.8.0
+
+- Adopt MotionAI-DotNet v0.2.0 and rename imports and smoke projects.
+- Native StereoKit microphone with portable 48 kHz to 16 kHz PCM/VAD.
+- Shared Motion Studio entry point and experimental Android ARM64 APK project.
+- Save Engine settings from the UI. Linux local camera remains optional; Android local camera is not implemented.
+- Desktop and Android builds require verification.
+
 ## v0.7.0
 
 - Extract MotionAI-DotNet as a pinned Git submodule.

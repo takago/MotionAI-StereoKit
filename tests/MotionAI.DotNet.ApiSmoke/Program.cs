@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using MotionAI.Core;
+using MotionAI.DotNet;
 
 var path=args.FirstOrDefault(x=>!x.StartsWith("--"))??"assets/wave.vrma";
 var fixture=File.ReadAllBytes(path);

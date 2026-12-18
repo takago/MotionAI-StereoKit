@@ -1,5 +1,5 @@
 using System.Numerics;
-using MotionAI.Core;
+using MotionAI.DotNet;
 
 if(args.Length<2){Console.Error.WriteLine("Usage: smoke avatar.vrm motion.vrma [more.vrma ...]");return 2;}
 using var glb=Glb.Read(args[0]);var rig=Skeleton.Read(glb.Json);

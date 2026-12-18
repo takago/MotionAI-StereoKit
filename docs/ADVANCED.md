@@ -19,9 +19,9 @@ Optional demo dependency on Linux:
 sudo apt install ffmpeg
 ```
 
-The API SDK itself does not require FFmpeg. **Voice / capture panel** is hidden by default. No recording starts until explicitly requested. PulseAudio or PipeWire's PulseAudio compatibility service must provide a microphone; V4L2 provides local camera input. To list microphone devices, use `pactl list short sources` if pactl is installed. Camera device defaults to `/dev/video0`.
+The API SDK itself does not require FFmpeg. **Voice / capture panel** is hidden by default. No recording starts until explicitly requested. Microphone input uses StereoKit directly on supported platforms. FFmpeg is required only for Linux V4L2 local camera input. Android and Windows can use Engine registered sources; their local camera capture is not implemented. Camera device defaults to `/dev/video0` on Linux.
 
-- **Record voice & generate** records mono 16kHz PCM for the selected maximum duration, uploads WAV to `/v1/motions/voice`, and loads the generated VRMA. The optional simple RMS VAD (threshold 0.012, 20 ms frames, 1 s pre-roll, 600 ms trailing silence) is a heuristic, not a trained VAD; switch it off in noisy environments. Recording and capture processes are canceled on exit. The Engine must have ASR/Motion LLM configured.
+- **Record voice & generate** reads StereoKit mono 48 kHz floats and converts to mono 16 kHz PCM in MotionAI-DotNet for the selected maximum duration, uploads WAV to `/v1/motions/voice`, and loads the generated VRMA. The optional simple RMS VAD (threshold 0.012, 20 ms frames, 1 s pre-roll, 600 ms trailing silence) is a heuristic, not a trained VAD; switch it off in noisy environments. Recording is polled on the frame thread and only PCM is sent to background HTTP processing. The app cancels recording on explicit stop/quit; verify suspend/resume on hardware. The Engine must have ASR/Motion LLM configured.
 - **Start video capture** starts a recorded capture for up to 120 seconds. `browser-camera` uses FFmpeg V4L2 MJPEG and the Engine camera WebSocket with ready/ack flow control; another configured source name (e.g. `camera` for SRT) uses the Engine's registered input directly. This client does not provide an SRT encoder. The Engine must have video-to-vrma enabled. It polls latest joint poses and applies exponential interpolation; recording root translation is not used during live preview. Recorded VRMA can use the existing root motion option.
 - **Stop capture / load VRMA** cancels local capture, requests server stop and downloads the recording. The Engine has a single capture slot; do not start while another client is recording. In case the client terminates before server stop completes, use Engine WebUI to stop the job; the 120 s maximum is a backstop. Capture camera and voice are never active simultaneously with generation/behavior in this demo.
 - TLS verification is enabled by default for REST and WSS. Existing `skipTlsVerification` applies to both; use only on a controlled development network. The local microphone/camera contents are sent to the configured Engine only while an explicitly started operation is active.
@@ -34,9 +34,9 @@ Enable **Grab avatar** to test the StereoKit model handle. Disable it to return 
 
 ```sh
 dotnet build
-dotnet run --project tests/MotionAI.Core.Smoke -- assets/milo.vrm assets/wave.vrma
-dotnet run --project tests/MotionAI.Core.ApiSmoke -- assets/wave.vrma
-dotnet run --project tests/MotionAI.Core.PoseSmoke -- assets/wave.vrma
+dotnet run --project tests/MotionAI.DotNet.Smoke -- assets/milo.vrm assets/wave.vrma
+dotnet run --project tests/MotionAI.DotNet.ApiSmoke -- assets/wave.vrma
+dotnet run --project tests/MotionAI.DotNet.PoseSmoke -- assets/wave.vrma
 dotnet run --project samples/MotionStudio -- --simulator
 ```
 

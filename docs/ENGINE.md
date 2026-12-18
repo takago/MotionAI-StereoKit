@@ -20,7 +20,7 @@ The default Engine panel allows model, language, duration, steps, low latency, S
 ## API
 
 ```csharp
-using MotionAI.Core;
+using MotionAI.DotNet;
 using var client = new MotionApiClient(baseUrl, apiKey);
 var health = await client.HealthAsync(ct);
 var models = await client.ModelsAsync(ct);
