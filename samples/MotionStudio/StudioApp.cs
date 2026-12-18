@@ -6,7 +6,9 @@ using StereoKit;
 
 internal static class StudioApp
 {
-public static void Run(string[] args, Func<bool>? micAllowed=null, Func<bool>? exitRequested=null)
+public static void Run(string[] args, Func<bool>? micAllowed=null, Func<bool>? exitRequested=null,
+    Func<EngineConnectionSettings>? loadSettings=null, Action<EngineConnectionSettings>? saveSettings=null,
+    Func<Task<EngineConnectionSettings?>>? importSettings=null, Func<Task<EngineConnectionSettings?>>? importStagedSettings=null)
 {
 if(args.Contains("--help"))
 {
@@ -27,7 +29,14 @@ var avatarPath=Path.GetFullPath(positional.Count==0?"assets/milo.vrm":positional
 var motionPath=Path.GetFullPath(positional.Count==0?"assets/wave.vrma":positional[1]);
 if(new FileInfo(motionPath).Length>MotionApiClient.MaxVrmaBytes)throw new IOException("Motion file exceeds 32 MiB.");
 var motionBytes=File.ReadAllBytes(motionPath);var clip=MotionClip.Read(motionBytes,Path.GetFileName(motionPath));
-var engine=EngineSettings.Load(Option("--config"));
+EngineConnectionSettings engine;
+string loadStatus="Not checked";
+try { engine=loadSettings!=null?loadSettings():EngineSettings.Load(Option("--config")); }
+catch(Exception) when(loadSettings!=null) { engine=new EngineConnectionSettings(); loadStatus="Saved settings unavailable. Import or enter new settings."; }
+void SaveSettings(EngineConnectionSettings value)
+{
+    if(saveSettings!=null)saveSettings(value);else EngineSettings.Save(value,Option("--config"));
+}
 if(engine.SkipTlsVerification)
     Console.Error.WriteLine("WARNING: Engine TLS certificate verification disabled. Development use only.");
 var settings=new SKSettings { appName="MotionAI Motion Studio",mode=args.Contains("--xr")?AppMode.XR:AppMode.Simulator };
@@ -51,7 +60,7 @@ try
     float duration=4,steps=4;
     string prompt=Option("--prompt")??"Wave the right hand";
     string url=engine.BaseUrl, model=engine.GenerationModel, language=engine.Language, outputLanguage=engine.OutputLanguage;
-    string status="Ready",engineStatus="Not checked",progress="",description="";
+    string status="Ready",engineStatus=loadStatus,progress="",description="";
     var clock=Stopwatch.StartNew(); double last=clock.Elapsed.TotalSeconds;
     var sessionPanel=new StereoKit.Pose(new Vec3(.65f,.35f,-1.2f),Quat.Identity);
     var mediaPanel=new StereoKit.Pose(new Vec3(-.65f,.35f,-1.2f),Quat.Identity);
@@ -62,6 +71,37 @@ try
     string sessionStatus="Disconnected",mediaStatus="Idle";
     JobResult? queued=null; bool prefetchJob=false,discardCapture=false;
     HumanoidPose? livePose=null;
+    Task<EngineConnectionSettings?>? importTask=null;
+    EngineConnectionSettings? importPreview=null;
+    bool ImportBusy()=>importTask!=null||importPreview!=null;
+    void BeginImport(Func<Task<EngineConnectionSettings?>> importer)
+    {
+        if(ImportBusy()||job!=null||capture!=null||session!=null)return;
+        Interrupt();
+        try { importTask=importer();engineStatus="Select an Engine settings file..."; }
+        catch(Exception) { engineStatus="Could not open settings importer."; }
+    }
+    void PollImport()
+    {
+        if(importTask?.IsCompleted!=true)return;
+        try { importPreview=importTask.GetAwaiter().GetResult();engineStatus=importPreview==null?"Import canceled":"Review imported settings before applying."; }
+        catch(Exception) { engineStatus="Import failed: invalid or unavailable settings file. Existing settings unchanged."; }
+        finally { importTask=null; }
+    }
+    void ApplyImport()
+    {
+        if(importPreview==null)return;
+        try
+        {
+            var value=importPreview;
+            SaveSettings(value); // Commit first; do not replace active settings if persistence fails.
+            engine=value;url=value.BaseUrl;model=value.GenerationModel;language=value.Language;
+            outputLanguage=value.OutputLanguage;stream=value.Stream;detailed=value.RecognitionModel=="mg-motionllm-m2dt";
+            description="";Interlocked.Exchange(ref progress,"");engineStatus="Settings imported and saved. Check connection to connect.";
+        }
+        catch(Exception) { engineStatus="Could not save imported settings. Existing settings unchanged."; }
+        finally { importPreview=null; }
+    }
     void Interrupt()
     {
         continuous=false;queued=null;if(prefetchJob)cancellation?.Cancel();
@@ -73,6 +113,7 @@ try
     }
     void Connect()
     {
+        if(ImportBusy())return;
         try{Disconnect();
             string endpoint=url,key=engine.ApiKey,recModel=detailed?"mg-motionllm-m2dt":"mg-motionllm-m2t",output=outputLanguage;
             bool rec=recognize,allowHttp=engine.AllowInsecureRemoteHttp,skipTls=engine.SkipTlsVerification;
@@ -83,13 +124,13 @@ try
     void Mode(string mode)
     {
         if(session==null||session.Socket?.Ready!=true||!recognize){sessionStatus="Connect with recognition enabled first";return;}
-        if(job!=null||capture!=null)return;
+        if(ImportBusy()||job!=null||capture!=null)return;
         try{Interrupt();player.Pause();loop=false;session.SetMode(mode,policy);}
         catch(Exception e){sessionStatus=e.Message;}
     }
     void StartCapture()
     {
-        if(job!=null||capture!=null)return;
+        if(ImportBusy()||job!=null||capture!=null)return;
         if(captureSource=="browser-camera"&&(!OperatingSystem.IsLinux()||OperatingSystem.IsAndroid())){mediaStatus="Local camera is Linux-only; select an Engine registered source";return;}
         Interrupt();player.Pause();livePose=null;discardCapture=false;
         try{capture=new LiveCapture(url,engine.ApiKey,engine.AllowInsecureRemoteHttp,engine.SkipTlsVerification,captureSource,cameraDevice,(int)captureFps,condition?PoseWire.Initial(avatar.CapturePose()):null);mediaStatus="Starting capture";}
@@ -125,7 +166,7 @@ try
     }
     void StartJob(string operation,bool prefetch=false)
     {
-        if(job!=null||capture!=null)return;
+        if(ImportBusy()||job!=null||capture!=null)return;
         bool wasMoving=player.Playing;
         if(!prefetch){Interrupt();if(condition&&(operation is "Generate" or "Voice"))player.Pause();}
         prefetchJob=prefetch;
@@ -188,7 +229,7 @@ try
         double now=clock.Elapsed.TotalSeconds; float dt=(float)Math.Clamp(now-last,0,.1);last=now;
         if(exitRequested?.Invoke()==true){microphone?.Cancel();SK.Quit();return;}
         if(microphone!=null){if(cancellation?.IsCancellationRequested==true)microphone.Cancel();else microphone.Poll();if(microphone.Completion.IsCompleted)microphone=null;}
-        PollJob();PollCapture(dt);PollSession();
+        PollImport();PollJob();PollCapture(dt);PollSession();
         if(continuous&&capture==null&&(session?.Mode is not ("autonomous" or "recovery")))
         {
             loop=false;
@@ -225,20 +266,30 @@ try
         {
             UI.WindowBegin("MotionAI Engine",ref enginePanel,new Vec2(.43f,0));
             UI.Label("Engine base URL");
-            UI.PushEnabled(job==null&&capture==null&&session==null);
+            UI.PushEnabled(!ImportBusy()&&job==null&&capture==null&&session==null);
             UI.Input("engine-url",ref url);
             string keyInput=engine.ApiKey;
             UI.Label("API key");if(UI.Input("engine-key",ref keyInput,new Vec2(0,0),TextContext.Password))engine.ApiKey=keyInput;
             bool skip=engine.SkipTlsVerification;UI.Toggle("Skip TLS verification (development only)",ref skip);engine.SkipTlsVerification=skip;
             if(UI.Button("Save connection settings"))
             {
-                try{engine.BaseUrl=url;engine.GenerationModel=model;engine.Language=language;engine.OutputLanguage=outputLanguage;engine.Stream=stream;engine.Save(Option("--config"));engineStatus="Connection settings saved";}
+                try{engine.BaseUrl=url;engine.GenerationModel=model;engine.Language=language;engine.OutputLanguage=outputLanguage;engine.Stream=stream;engine.RecognitionModel=detailed?"mg-motionllm-m2dt":"mg-motionllm-m2t";SaveSettings(engine);engineStatus="Connection settings saved";}
                 catch(Exception e){engineStatus="Save failed: "+e.GetType().Name;}
             }
+            if(importSettings!=null&&UI.Button("Import settings"))BeginImport(importSettings);
+            if(importStagedSettings!=null&&UI.Button("Import ADB settings"))BeginImport(importStagedSettings);
             UI.PopEnabled();
+            if(importPreview!=null)
+            {
+                UI.Text("Import Engine: "+importPreview.BaseUrl,TextAlign.TopLeft);
+                UI.Label(string.IsNullOrWhiteSpace(importPreview.ApiKey)?"Imported API key: empty":"Imported API key: configured");
+                if(importPreview.SkipTlsVerification)UI.Text("WARNING: imported settings disable TLS verification",TextAlign.TopLeft);
+                if(UI.Button("Apply imported settings"))ApplyImport();
+                if(UI.Button("Discard imported settings")){importPreview=null;engineStatus="Import discarded";}
+            }
             UI.Label(string.IsNullOrWhiteSpace(engine.ApiKey)?"API key: not configured":"API key: configured");
             if(engine.SkipTlsVerification)UI.Text("WARNING: TLS certificate verification disabled",TextAlign.TopLeft);
-            UI.PushEnabled(job==null);
+            UI.PushEnabled(!ImportBusy()&&job==null);
             if(UI.Button("Check connection"))StartJob("Check");
             UI.Label("Motion prompt");UI.Input("prompt",ref prompt);
             UI.Label("Model / input language");UI.Input("model",ref model);UI.Input("language",ref language);
@@ -259,7 +310,7 @@ try
         if(showSession)
         {
             UI.WindowBegin("Pose and behavior",ref sessionPanel,new Vec2(.38f,0));
-            UI.PushEnabled(session==null);UI.Toggle("Realtime recognition",ref recognize);if(UI.Button("Connect pose session"))Connect();UI.PopEnabled();
+            UI.PushEnabled(!ImportBusy()&&session==null);UI.Toggle("Realtime recognition",ref recognize);if(UI.Button("Connect pose session"))Connect();UI.PopEnabled();
             if(session!=null&&UI.Button("Disconnect pose session"))Disconnect();
             UI.Label(sessionStatus);if(session!=null){
                 var socket=session.Socket;
@@ -282,7 +333,7 @@ try
             UI.WindowBegin("Voice and capture",ref mediaPanel,new Vec2(.38f,0));
             UI.Label("StereoKit microphone (default or device name)");UI.Input("mic",ref micDevice);if(microphone!=null)UI.Label("Recording microphone...");
             UI.Toggle("Voice activity detection",ref voiceVad);UI.Label($"Record up to {voiceSeconds:F0} seconds");UI.HSlider("voiceSeconds",ref voiceSeconds,1,15,1);
-            UI.PushEnabled(job==null&&capture==null);if(UI.Button("Record voice & generate"))StartJob("Voice");
+            UI.PushEnabled(!ImportBusy()&&job==null&&capture==null);if(UI.Button("Record voice & generate"))StartJob("Voice");
             UI.Label("Capture source (browser-camera or Engine source)");UI.Input("captureSource",ref captureSource);if(OperatingSystem.IsLinux()&&!OperatingSystem.IsAndroid()){UI.Label("V4L2 camera device");UI.Input("cameraDevice",ref cameraDevice);}else UI.Label("Use an Engine registered source; local camera unavailable");
             UI.Label($"Capture FPS {captureFps:F0}");UI.HSlider("captureFps",ref captureFps,5,30,1);if(UI.Button("Start video capture"))StartCapture();UI.PopEnabled();
             if(capture!=null&&UI.Button("Stop capture / load VRMA"))capture.Stop();UI.Text(mediaStatus,TextAlign.TopLeft);UI.WindowEnd();

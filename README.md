@@ -48,7 +48,7 @@ Open **Pose / behavior panel** for shared poses, realtime recognition and autono
 
 Basic motion control and autonomous behavior have been tested in the Linux simulator. Audio, video and OpenXR hardware support remain experimental and unverified. MToon, Spring Bone, morph expressions and within-request SSE chunk playback are not implemented; extension detection is available.
 
-See [shared library and recovery](docs/DOTNET.md). See [Android APK builds](docs/ANDROID.md). Unity migration and Android local camera input are future work.
+See [shared library and recovery](docs/DOTNET.md). See [Android APK builds and engine.json import](docs/ANDROID.md). Unity migration and Android local camera input are future work.
 
 ## Related projects
 

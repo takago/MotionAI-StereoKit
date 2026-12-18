@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.8.1
+
+- Adopt MotionAI-DotNet v0.2.1 settings parser and validation.
+- Android JSON file picker and ADB staging import, with review before apply.
+- Android Keystore AES-GCM settings storage and legacy private JSON migration.
+- APK build and XR hardware verification required for this update.
+
 ## v0.8.0
 
 - Adopt MotionAI-DotNet v0.2.0 and rename imports and smoke projects.
