@@ -30,7 +30,7 @@ var settings=new SKSettings { appName="MotionAI Motion Studio",mode=args.Contain
 if(!SK.Initialize(settings)){Console.Error.WriteLine("StereoKit initialization failed");Environment.ExitCode=1;return;}
 CancellationTokenSource? cancellation=null;
 Task<JobResult>? job=null;
-BehaviorSession? session=null; LiveCapture? capture=null;
+RecoveringSession? session=null; LiveCapture? capture=null;
 try
 {
     var avatar=new VrmAvatar(avatarPath);
@@ -55,7 +55,6 @@ try
     float prefetchSeconds=2,voiceSeconds=5,captureFps=15;
     string policy="Walk around naturally",micDevice="default",cameraDevice="/dev/video0",captureSource="browser-camera";
     string sessionStatus="Disconnected",mediaStatus="Idle";
-    long poseSeq=0; double nextPose=0;
     JobResult? queued=null; bool prefetchJob=false,discardCapture=false;
     HumanoidPose? livePose=null;
     void Interrupt()
@@ -69,12 +68,16 @@ try
     }
     void Connect()
     {
-        try{Disconnect();session=new BehaviorSession(new EngineSocket(url,engine.ApiKey,engine.AllowInsecureRemoteHttp,engine.SkipTlsVerification,recognize,detailed?"mg-motionllm-m2dt":"mg-motionllm-m2t",outputLanguage));poseSeq=0;nextPose=0;sessionStatus="Connecting";}
+        try{Disconnect();
+            string endpoint=url,key=engine.ApiKey,recModel=detailed?"mg-motionllm-m2dt":"mg-motionllm-m2t",output=outputLanguage;
+            bool rec=recognize,allowHttp=engine.AllowInsecureRemoteHttp,skipTls=engine.SkipTlsVerification;
+            session=new RecoveringSession(()=>new EngineSocket(endpoint,key,allowHttp,skipTls,rec,recModel,output),rec);
+            sessionStatus=session.ConnectionStatus;}
         catch(Exception e){sessionStatus=e.Message;Console.Error.WriteLine(e);}
     }
     void Mode(string mode)
     {
-        if(session==null||!session.Socket.Ready||!recognize){sessionStatus="Connect with recognition enabled first";return;}
+        if(session==null||session.Socket?.Ready!=true||!recognize){sessionStatus="Connect with recognition enabled first";return;}
         if(job!=null||capture!=null)return;
         try{Interrupt();player.Pause();loop=false;session.SetMode(mode,policy);}
         catch(Exception e){sessionStatus=e.Message;}
@@ -100,19 +103,18 @@ try
         if(session==null)return;
         try
         {
-            var socket=session.Socket;
-            if(socket.Completion.IsCompleted){string error=socket.Completion.Exception?.GetBaseException().Message??"Disconnected";Disconnect();sessionStatus=error;return;}
             var result=session.Poll(job!=null||capture!=null||player.Playing,session.Active!=null&&!player.Playing);
+            if(session.TakePlaybackInterrupted())player.Pause();
             if(result!=null){clip=result.Clip;motionBytes=result.Bytes;loop=false;player.Loop=false;player.Play(clip);status=result.Prompt;}
-            sessionStatus=socket.Status;
+            sessionStatus=session.ConnectionStatus;
         }
         catch(Exception e){Disconnect();sessionStatus=e.Message;Console.Error.WriteLine(e);}
     }
     void PublishSession()
     {
-        if(session==null||!session.Socket.Ready)return;var socket=session.Socket;double t=socket.Now;if(t<nextPose)return;nextPose=t+.05;
-        try{long seq=++poseSeq;socket.Publish(avatar.CaptureFrame(seq,t,player.Travel),seq,session.State(job!=null||capture!=null||player.Playing));}
-        catch(Exception e){Disconnect();sessionStatus=e.Message;Console.Error.WriteLine(e);}
+        if(session==null)return;
+        session.Publish((seq,t)=>avatar.CaptureFrame(seq,t,player.Travel),job!=null||capture!=null||player.Playing);
+        if(session.TakePlaybackInterrupted())player.Pause();
     }
     void StartJob(string operation,bool prefetch=false)
     {
@@ -125,7 +127,7 @@ try
         bool useStream=stream, allowHttp=engine.AllowInsecureRemoteHttp, skipTls=engine.SkipTlsVerification;
         object? initial=prefetch?PoseWire.Initial(player.Playing?clip.Sample(clip.Duration):avatar.CapturePose()):condition?PoseWire.Initial(avatar.CapturePose()):null;
         // Prefer a fresh shared session only for a paused/static pose; explicit pose avoids session races.
-        string? sessionId=operation=="Generate"&&!prefetch&&condition&&!wasMoving&&!player.Playing&&session?.Socket.Fresh==true?session.Socket.SessionId:null;
+        string? sessionId=operation=="Generate"&&!prefetch&&condition&&!wasMoving&&!player.Playing&&session?.Socket?.Fresh==true?session.Socket?.SessionId:null;
         if(sessionId!=null)initial=null;
         var request=new GenerationRequest(prompt,model,duration,(int)MathF.Round(steps),Language:language,LowLatency:lowLatency,InitialPose:initial,SessionId:sessionId);
         string mic=micDevice;int seconds=(int)voiceSeconds;bool vad=voiceVad;
@@ -233,7 +235,15 @@ try
             UI.WindowBegin("Pose and behavior",ref sessionPanel,new Vec2(.38f,0));
             UI.PushEnabled(session==null);UI.Toggle("Realtime recognition",ref recognize);if(UI.Button("Connect pose session"))Connect();UI.PopEnabled();
             if(session!=null&&UI.Button("Disconnect pose session"))Disconnect();
-            UI.Label(sessionStatus);if(session!=null){UI.Label(session.Socket.Fresh?$"Pose ACK {session.Socket.AckAge:F2}s":"Waiting for fresh pose ACK");UI.Text(session.Caption.Length>300?session.Caption[..300]:session.Caption,TextAlign.TopLeft);UI.Label("Behavior: "+session.Mode);UI.Text(session.Status,TextAlign.TopLeft);UI.Text(session.NextPrompt,TextAlign.TopLeft);}
+            UI.Label(sessionStatus);if(session!=null){
+                var socket=session.Socket;
+                UI.Label(socket?.Fresh==true?$"Pose ACK {socket.AckAge:F2}s":"Waiting for fresh pose ACK");
+                UI.Label($"Pose TX: {socket?.SentHz??0:F1} Hz | retries: {session.ReconnectCount}");
+                UI.Label(double.IsInfinity(session.CaptionAge)?"Caption age: --":$"Caption age: {session.CaptionAge:F1}s");
+                UI.Text("Recognition: "+session.RecognitionStatus,TextAlign.TopLeft);
+                if(session.LastFailure.Length>0)UI.Text("Last reconnect: "+session.LastFailure,TextAlign.TopLeft);
+                UI.Text(session.Caption.Length>300?session.Caption[..300]:session.Caption,TextAlign.TopLeft);UI.Label("Behavior: "+session.Mode);UI.Text(session.Status,TextAlign.TopLeft);UI.Text(session.NextPrompt,TextAlign.TopLeft);}
+
             UI.Label("Behavior policy");UI.Input("policy",ref policy);
             if(UI.Button("Autonomous / apply policy"))Mode("autonomous");if(UI.Button("Standing recovery"))Mode("recovery");if(UI.Button("Behavior off"))Interrupt();
             if(UI.Button(continuous?"Stop continuous":"Start continuous"))

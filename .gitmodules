@@ -1,0 +1,3 @@
+[submodule "external/MotionAI-DotNet"]
+	path = external/MotionAI-DotNet
+	url = https://github.com/takago/MotionAI-DotNet.git

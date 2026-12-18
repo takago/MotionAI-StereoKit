@@ -4,6 +4,8 @@ Open-source experimental C# SDK by **TAKAGO LAB** for AI-driven VRM characters i
 
 ## Features
 
+- Shared [MotionAI-DotNet](https://github.com/takago/MotionAI-DotNet) library, realtime pose reconnect and diagnostics.
+
 - VRM humanoid loading (VRM 1.0; experimental 0.x) and VRMA retargeting, playback, crossfade and optional root motion.
 - Text-to-motion generation through Engine REST/SSE, automatic playback, and file-based motion recognition.
 - Asynchronous requests with progress and cancellation; generated VRMA can be saved locally.
@@ -12,6 +14,13 @@ Open-source experimental C# SDK by **TAKAGO LAB** for AI-driven VRM characters i
 - Separate SDK and Motion Studio demo; Linux-first .NET CLI, StereoKit simulator and OpenXR.
 
 ## Quick Start
+
+Clone with the shared library submodule:
+
+```bash
+git clone --recurse-submodules https://github.com/takago/MotionAI-StereoKit.git
+cd MotionAI-StereoKit
+```
 
 Requires .NET 10 SDK and StereoKit 0.3.11-compatible runtime environment. Milo and a sample wave motion are included.
 
@@ -38,6 +47,8 @@ Use `--xr` for OpenXR, or specify your own avatar and motion paths before the op
 Open **Pose / behavior panel** for shared poses, realtime recognition and autonomous behavior. Open **Voice / capture panel** for Linux audio/video (optional FFmpeg). See [advanced features and verification](docs/ADVANCED.md).
 
 Basic motion control and autonomous behavior have been tested in the Linux simulator. Audio, video and OpenXR hardware support remain experimental and unverified. MToon, Spring Bone, morph expressions and within-request SSE chunk playback are not implemented; extension detection is available.
+
+See [shared library and recovery](docs/SHARED-CORE.md). Unity migration, Android APK builds, and device input portability are future work.
 
 ## Related projects
 

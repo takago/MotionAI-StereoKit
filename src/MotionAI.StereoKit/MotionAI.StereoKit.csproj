@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <ProjectReference Include="../MotionAI.Core/MotionAI.Core.csproj" />
+    <ProjectReference Include="../../external/MotionAI-DotNet/src/MotionAI.DotNet/MotionAI.DotNet.csproj" />
     <PackageReference Include="StereoKit" Version="0.3.11" />
   </ItemGroup>
 </Project>

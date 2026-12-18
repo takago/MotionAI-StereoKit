@@ -1,6 +1,6 @@
 # Architecture
 
-- `MotionAI.Core`: GLB parsing, humanoid metadata, normalized pose, VRMA tracks and player. No XR dependency.
+- `MotionAI-DotNet` (namespace `MotionAI.Core`, submodule `external/MotionAI-DotNet`): GLB parsing, humanoid metadata, normalized pose, VRMA tracks and player. No XR dependency.
 - `MotionAI.StereoKit`: load VRM via standard StereoKit and bind humanoid nodes by unique name (glTF index is used to resolve metadata). Apply/capture on the application thread.
 - `MotionAI.Core.MotionApiClient`: bounded REST and SSE transport, Bearer authentication, cancellation and full VRMA delivery. No StereoKit dependency.
 - `samples/MotionStudio`: CLI paths, floating playback and Engine panels. Background jobs perform HTTP and VRMA decoding; completed results are consumed by the frame thread.

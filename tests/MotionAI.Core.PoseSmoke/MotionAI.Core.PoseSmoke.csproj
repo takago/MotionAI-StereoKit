@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../src/MotionAI.Core/MotionAI.Core.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../external/MotionAI-DotNet/src/MotionAI.DotNet/MotionAI.DotNet.csproj" /></ItemGroup>
 </Project>

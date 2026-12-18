@@ -1,5 +1,5 @@
 <Solution>
-  <Project Path="src/MotionAI.Core/MotionAI.Core.csproj" />
+  <Project Path="external/MotionAI-DotNet/src/MotionAI.DotNet/MotionAI.DotNet.csproj" />
   <Project Path="src/MotionAI.StereoKit/MotionAI.StereoKit.csproj" />
   <Project Path="samples/MotionStudio/MotionStudio.csproj" />
   <Project Path="tests/MotionAI.Core.Smoke/MotionAI.Core.Smoke.csproj" />

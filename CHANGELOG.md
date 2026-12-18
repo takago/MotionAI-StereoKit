@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.7.0
+
+- Extract MotionAI-DotNet as a pinned Git submodule.
+- Reconnect pose sessions and resume behavior only after a fresh ACK.
+- Show send rate, caption age and reconnect status.
+- Android and Unity migration remain future work.
+
 ## v0.6.0 (integration preview)
 
 - Add shared pose-stream-v1 WebSocket, 22-body-bone canonical frames, ACK freshness and recognition captions.
