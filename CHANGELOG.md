@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.8.2
+
+- Standard .NET SDK setup and Makefile commands for desktop, smoke tests and Android APKs.
+- Update the shared library to v0.2.2; no motion or Android runtime changes.
+
 ## v0.8.1
 
 - Adopt MotionAI-DotNet v0.2.1 settings parser and validation.

@@ -15,6 +15,8 @@ Open-source experimental C# SDK by **TAKAGO LAB** for AI-driven VRM characters i
 
 ## Quick Start
 
+Clone with `git clone --recurse-submodules https://github.com/takago/MotionAI-StereoKit.git`. On Linux, run `make setup` if the SDK is missing, then `make` and `make run`. Use `make xr` for OpenXR, `make test` for all six smoke checks, or `make apk` with the Android workload installed. See [development setup](docs/DEVELOPMENT.md) and [Android setup](docs/ANDROID.md). Standard .NET CLI commands remain available.
+
 Clone with the shared library submodule:
 
 ```bash
